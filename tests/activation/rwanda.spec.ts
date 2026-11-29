@@ -88,7 +88,9 @@ test('phone and screenshot submission stay pending until approval unlocks the da
   await page.getByRole('button',{name:'Check payment status'}).click()
   await expect(page).toHaveURL('/dashboard')
   await expect(page.locator('.dashboard-shell')).toBeVisible()
-  await expect(page.locator('.expense-tile')).toContainText('RF 6,500')
+  await expect(page.locator('.plans-tile')).toContainText('Investment plans')
+  await expect(page.locator('.plans-tile')).toContainText('15 plans')
+  await expect(page.locator('.plans-tile')).toContainText('Explore plans')
 })
 test('Airtel, language selection and 320px payment layout are usable', async ({page}) => {
   await harness(page)

@@ -131,3 +131,46 @@ test('teaching practice escapes messages, resets and fits desktop and small phon
     }
   }
 })
+
+test('reference product submenus expand and route to their child tabs', async ({ page }, info) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Open practice workspace' }).click()
+  const cases = [
+    ['Forex Lessons', 'Register Account', 'forex-lessons/register-account'],
+    ['Aviator', 'Play Now', 'aviator/play-now'],
+    ['Spin & Win', 'Free Spin', 'spin/free-spin'],
+    ['Fixed Bets', 'Fixed Bets', 'fixed-bets/fixed-bets'],
+    ['FREE SHOP', 'EASYDUKA', 'shop/easyduka'],
+    ['Movies', 'Watch Movie', 'movies/watch-movie'],
+    ['Meta ADS', 'Instagram ADs', 'meta-ads/instagram-ads'],
+    ['Reels', 'Show Reels', 'reels/show-reels'],
+    ['Articles', 'All Articles', 'articles/all-articles'],
+    ['Tiktok Earn', 'Get Followers/likes', 'tiktok/followers-likes'],
+    ['Youtube Earn', 'Youtube Views', 'youtube/views'],
+    ['Survey Challenge', 'Survey History', 'surveys/survey-history'],
+  ]
+  for (const [parent, child, path] of cases) {
+    await page.goto(`/dashboard/${path}`)
+    if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Toggle navigation' }).click()
+    const menu = page.locator('.sidebar nav')
+    const submenu = menu.locator('.nav-submenu').filter({ has: page.locator(':scope > .nav-submenu-toggle', { hasText: parent }) })
+    await expect(submenu).toHaveAttribute('data-open', 'true')
+    const panel = page.locator(`[id="${await submenu.locator(':scope > .nav-submenu-toggle').getAttribute('aria-controls')}"]`)
+    await expect(panel.getByRole('link', { name: child, exact: true }).first()).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.reference-tabs').getByRole('link', { name: child, exact: true }).first()).toHaveClass(/selected/)
+    await expect(page.locator('.activity-hub-heading h1')).toHaveText(child)
+    await expect(page.locator('.page-heading h1')).toHaveText(child)
+  }
+})
+
+test('other countries keep their flat product navigation', async ({ page }, info) => {
+  await page.goto('/register')
+  await selectCountry(page, 'Burundi')
+  await page.getByRole('button', { name: 'Open practice workspace' }).click()
+  await page.goto('/dashboard')
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Toggle navigation' }).click()
+  const menu = page.locator('.sidebar nav')
+  await expect(menu.getByRole('link', { name: 'Movies', exact: true })).toHaveAttribute('href', '/dashboard/movies')
+  await expect(menu.getByRole('button', { name: 'Movies', exact: true })).toHaveCount(0)
+  await expect(menu.getByRole('button', { name: 'Forex Lessons', exact: true })).toHaveCount(0)
+})

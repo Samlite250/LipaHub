@@ -6,7 +6,7 @@ export type PaymentInstructions = { country: Country; version: number; methods: 
 export type ProofStatus = 'pending_review' | 'under_review' | 'rejected' | 'verified'
 export type ProofAttachment = { id: string; name: string; type: string; size: number; blob?: Blob }
 export type PaymentRequest = {
-  purpose?: 'robot_activation' | 'account_activation'
+  purpose?: 'robot_activation' | 'account_activation' | 'investment'
   reviewVersion?: number; reviewedAt?: string | null; bonusCreditedMinor?: number
   id: string; userId: string; country: Country; planId: string; status: ProofStatus; fullName: string; phone: string; transactionReference: string
   instructionVersion: number; paymentMethod: PaymentMethod; quote: { value: number; bonus: number; currency: string; bonusMinor?: number; valueMinor?: number }; files: ProofAttachment[]; submittedAt: string; reviewNote: string

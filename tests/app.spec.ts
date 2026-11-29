@@ -22,7 +22,7 @@ test('landing, protected routes and missing routes', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('explore something new')
   await page.getByRole('button', { name: 'Is this real crypto trading?' }).click()
-  await expect(page.getByText('No. Crypto Robotic Trading is an educational simulation.')).toBeVisible()
+  await expect(page.getByText('No. Crypto Investment is an educational simulation.')).toBeVisible()
   await page.goto('/dashboard/profile')
   await expect(page).toHaveURL('/login')
   await page.goto('/this-does-not-exist')
@@ -105,7 +105,7 @@ test('dashboard demo, hidden balances, theme, profile and sign out', async ({ pa
   expect(await countryFlag.evaluate(element => element.closest('a'))).toBeNull()
   await expect(page.locator('.side-profile-link')).toHaveAttribute('href', '/dashboard/profile')
   await expect(page.locator('.dashboard-shell')).not.toContainText(/\bdemo\b/i)
-  await expect(page.getByText('Balances overview', { exact: true })).toBeVisible()
+  await expect(page.getByText('Practice investment overview', { exact: true })).toBeVisible()
   await expect(page.getByText('RF 78,488')).toBeVisible()
   const userDetails = page.locator('.user-details-panel')
   await expect(userDetails.getByRole('heading', { name: 'User Details' })).toBeVisible()
@@ -284,7 +284,7 @@ test('future payment and admin pages expose no financial controls', async ({ pag
   await demo(page)
   for (const route of ['pay-for-client', 'ranks', 'claim-bonus', 'surveys', 'ads', 'social', 'shop']) {
     await page.goto(`/dashboard/${route}`)
-    await expect(page.getByText('In development', { exact: true })).toBeVisible()
+    await expect(page.locator('.activity-hub')).toBeVisible()
     await expect(page.locator('main form')).toHaveCount(0)
   }
   for (const route of ['support', 'courses', 'articles', 'ebooks']) {

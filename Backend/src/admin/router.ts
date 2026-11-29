@@ -1,7 +1,7 @@
 import { authenticate, requireAdmin, requireStorage, apiError } from '../auth.js'
 import express from 'express'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import { AdminInputError, adminCountries, recordInput, settingsInput, userInput, uuid, version } from './validation.js'
+import { AdminInputError, adminCountries, investmentSettingsInput, recordInput, settingsInput, userInput, uuid, version } from './validation.js'
 import { installAdminBalanceRoutes } from './balances.js'
 
 function fail(message: string, status: number): never { throw Object.assign(new Error(message), { status }) }
@@ -17,6 +17,32 @@ export function adminRouter(auth: SupabaseClient | null, service?: SupabaseClien
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next() })
   router.use(authenticate(auth), requireAdmin, requireStorage(db), express.json({ limit: '24kb' }))
   installAdminBalanceRoutes(router, db)
+  function investmentPosition(row: Record<string, unknown>) {
+    const activatedAt = String(row.activated_at)
+    const maturedAt = new Date(Date.parse(activatedAt) + Number(row.term_days) * 86400000).toISOString()
+    return { id: row.id, userId: row.user_id, country: row.country, currency: row.currency, principalMinor: Number(row.principal_minor), dailyIncomeMinor: Number(row.daily_income_minor || 0), earnedMinor: Number(row.earned_minor || 0), daysCompleted: Number(row.days_completed || 0), termDays: Number(row.term_days), status: row.status, source: row.source, activatedAt, maturedAt, createdAt: row.created_at }
+  }
+  router.get('/investments', async (_req, res) => {
+    const [settingsResult, positionsResult] = await Promise.all([
+      db!.from('investment_settings').select('daily_rate_basis_points,term_days,version,updated_at').eq('id', true).single(),
+      db!.from('investment_positions').select('*').order('activated_at', { ascending: false }).limit(500),
+    ])
+    if (settingsResult.error || positionsResult.error) fail('Investment records are temporarily unavailable.', 503)
+    const settings = settingsResult.data as Record<string, unknown>
+    res.json({ settings: { dailyRate: Number(settings.daily_rate_basis_points) / 100, termDays: Number(settings.term_days), version: Number(settings.version), updatedAt: settings.updated_at || null }, positions: (positionsResult.data || []).map(row => investmentPosition(row as Record<string, unknown>)) })
+  })
+  router.put('/investments/settings', async (req, res) => {
+    const input = investmentSettingsInput(req.body || {})
+    const actor = res.locals.user as User
+    const value = await audited(actor.id, 'investments.settings.update', 'general', async () => {
+      const { data, error } = await db!.rpc('manage_investment_settings', { p_actor: actor.id, p_daily_rate_basis_points: input.dailyRate * 100, p_term_days: input.termDays, p_expected_version: input.version })
+      if (error?.code === '40001') fail('Investment settings changed. Reload before saving.', 409)
+      if (error) fail(error.code === '22023' ? 'Investment settings are invalid.' : 'Investment settings are temporarily unavailable.', error.code === '22023' ? 400 : 503)
+      const row = Array.isArray(data) ? data[0] : data
+      return { dailyRate: Number((row as Record<string, unknown>).daily_rate_basis_points) / 100, termDays: Number((row as Record<string, unknown>).term_days), version: Number((row as Record<string, unknown>).version), updatedAt: (row as Record<string, unknown>).updated_at || null }
+    })
+    res.json(value)
+  })
   async function audited<T>(actor: string, action: string, target: string, operation: () => Promise<T>) {
     const { data, error } = await db!.from('system_admin_audit').insert({ actor_id: actor, action, target_id: target, outcome: 'started' }).select('id').single()
     check(error)

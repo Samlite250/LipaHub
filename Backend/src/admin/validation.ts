@@ -35,5 +35,10 @@ export function settingsInput(body: Record<string, unknown>) {
   if (typeof body.showAnnouncements !== 'boolean') throw new AdminInputError('Invalid announcement setting.')
   return { siteName, supportEmail, supportMessage: text(body.supportMessage || '', 'support message', 1500), showAnnouncements: body.showAnnouncements }
 }
+export function investmentSettingsInput(body: Record<string, unknown>) {
+  if (!Number.isInteger(body.dailyRate) || Number(body.dailyRate) < 1 || Number(body.dailyRate) > 100) throw new AdminInputError('Enter a daily rate between 1 and 100 percent.')
+  if (!Number.isInteger(body.termDays) || Number(body.termDays) < 1 || Number(body.termDays) > 365) throw new AdminInputError('Enter a plan term between 1 and 365 days.')
+  return { dailyRate: Number(body.dailyRate), termDays: Number(body.termDays), version: version(body.version) }
+}
 export function version(value: unknown) { if (!Number.isInteger(value) || Number(value) < 1) throw new AdminInputError('Reload this record before saving.'); return Number(value) }
 export function uuid(value: unknown) { if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new AdminInputError('Invalid record ID.'); return value }

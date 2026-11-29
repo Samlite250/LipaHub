@@ -1,18 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BookOpen, Check, ChevronLeft, ChevronRight, FileText, Mail, Megaphone, Pencil, Plus, Search, Settings2, ShieldCheck, Trash2, Users, Wallet } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, FileText, Mail, Megaphone, Pencil, Plus, Search, Settings2, ShieldCheck, Trash2, TrendingUp, Users, Wallet } from 'lucide-react'
 import { Modal } from '../components'
 import { CountryFlag } from '../CountryFlag'
 import { countries } from '../domain/countries'
-import { defaultSettings, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type ManagedUser, type SiteSettings, type UserDraft } from '../domain/admin'
+import { defaultInvestmentSettings, defaultSettings, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type InvestmentAdminData, type InvestmentSettingsDraft, type ManagedUser, type SiteSettings, type UserDraft } from '../domain/admin'
 import type { PaymentAccess } from '../domain/payments'
-import { deleteRecord, deleteUser, ensureDemoAdmin, listRecords, listUsers, loadAudit, loadSettings, saveRecord, saveSettings, saveUser } from '../lib/admin'
+import { deleteRecord, deleteUser, ensureDemoAdmin, listRecords, listUsers, loadAudit, loadInvestmentAdmin, loadSettings, saveInvestmentSettings, saveRecord, saveSettings, saveUser } from '../lib/admin'
 import { useApp } from '../state'
 import { AdminBalance } from './AdminBalance'
 import { SupportPage } from './Support'
 
-export type SystemSection = 'users' | 'resources' | 'announcements' | 'settings' | 'audit' | 'support'
+export type SystemSection = 'users' | 'resources' | 'announcements' | 'settings' | 'investments' | 'audit' | 'support'
 export function AdminSystem({ section, access, revision }: { section: SystemSection; access: PaymentAccess; revision: number }) {
-  return section === 'support' ? ('demoId' in access ? <section className="panel support-empty"><h2>Support inbox</h2><p>Sign in with an administrator account to respond to real member requests.</p></section> : <SupportPage admin />) : section === 'users' ? <UserManager access={access} revision={revision} /> : section === 'settings' ? <SettingsManager access={access} revision={revision} /> : section === 'audit' ? <AuditManager access={access} revision={revision} /> : <ContentManager key={section} collection={section} access={access} revision={revision} />
+  return section === 'support' ? ('demoId' in access ? <section className="panel support-empty"><h2>Support inbox</h2><p>Sign in with an administrator account to respond to real member requests.</p></section> : <SupportPage admin />) : section === 'users' ? <UserManager access={access} revision={revision} /> : section === 'settings' ? <SettingsManager access={access} revision={revision} /> : section === 'investments' ? <InvestmentManager access={access} revision={revision} /> : section === 'audit' ? <AuditManager access={access} revision={revision} /> : <ContentManager key={section} collection={section} access={access} revision={revision} />
 }
 function date(value: string | null) { return value ? new Date(value).toLocaleString('en-GB', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' }) : 'Never' }
 function Failure({ error }: { error: string }) { return error ? <p className="form-error" role="alert">{error}</p> : null }
@@ -80,6 +80,35 @@ function SettingsManager({ access, revision }: { access: PaymentAccess; revision
   const [form, setForm] = useState<SiteSettings>(defaultSettings); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [ready, setReady] = useState(false)
   useEffect(() => { let active = true; setLoading(true); setReady(false); setError(''); setNotice(''); loadSettings(access).then(value => { if (active) { setForm(value); setReady(true) } }).catch(err => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [access, revision])
   return <section className="admin-system-section"><div className="admin-section-banner"><span className="icon-chip teal"><Settings2 size={22} /></span><div><h2>General settings</h2><p>Manage the details members see across their workspace.</p></div></div><Failure error={error} />{notice && <p className="form-success" role="status">{notice}</p>}{loading ? <p role="status">Loading settings…</p> : <form className="panel admin-settings-form admin-crud-form" onSubmit={async event => { event.preventDefault(); setBusy(true); setError(''); setNotice(''); try { setForm(await saveSettings(access, form)); setNotice('System settings saved successfully.') } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save.') } finally { setBusy(false) } }}><fieldset disabled={busy || !ready}><div className="admin-settings-group"><div><FileText size={22} /><h3>Workspace identity</h3><p>The site name is shown in the member dashboard footer and support page.</p></div><label>Site name<input required minLength={2} maxLength={60} value={form.siteName} onChange={e => setForm({ ...form, siteName: e.target.value })} /></label></div><div className="admin-settings-group"><div><Mail size={22} /><h3>Member support</h3><p>Publish an email and help message on the member support page.</p></div><div><label>Support email<input type="email" maxLength={254} value={form.supportEmail} onChange={e => setForm({ ...form, supportEmail: e.target.value })} /></label><label>Support message<textarea rows={4} maxLength={1500} value={form.supportMessage} onChange={e => setForm({ ...form, supportMessage: e.target.value })} /></label></div></div><div className="admin-settings-group"><div><Megaphone size={22} /><h3>Dashboard announcements</h3><p>Choose whether published announcements appear on the dashboard.</p></div><label className="check-label"><input type="checkbox" checked={form.showAnnouncements} onChange={e => setForm({ ...form, showAnnouncements: e.target.checked })} />Show published announcements</label></div></fieldset><div className="admin-save-bar"><p>Settings version {form.version}</p><button className="button primary" disabled={busy || !ready}><Check size={16} />{busy ? 'Saving…' : 'Save system settings'}</button></div></form>}</section>
+}
+function InvestmentManager({ access, revision }: { access: PaymentAccess; revision: number }) {
+  const [data, setData] = useState<InvestmentAdminData>({ settings: defaultInvestmentSettings, positions: [] })
+  const [form, setForm] = useState<InvestmentSettingsDraft>({ dailyRate: defaultInvestmentSettings.dailyRate, termDays: defaultInvestmentSettings.termDays, version: defaultInvestmentSettings.version })
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    let active = true; setLoading(true); setError(''); setNotice('')
+    loadInvestmentAdmin(access).then(value => { if (active) { setData(value); setForm({ dailyRate: value.settings.dailyRate, termDays: value.settings.termDays, version: value.settings.version }) } }).catch(err => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [access, revision])
+  const money = (value: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    try {
+      const saved = await saveInvestmentSettings(access, form)
+      setData(current => ({ ...current, settings: saved }))
+      setForm({ dailyRate: saved.dailyRate, termDays: saved.termDays, version: saved.version })
+      setNotice('Investment settings saved successfully.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to save investment settings.') } finally { setBusy(false) }
+  }
+  return <section className="admin-system-section">
+    <div className="admin-section-banner"><span className="icon-chip green"><TrendingUp size={22} /></span><div><h2>Investment settings</h2><p>Control the daily rate and plan term applied when approved payments open member positions.</p></div></div>
+    <Failure error={error} />{notice && <p className="form-success" role="status">{notice}</p>}
+    {loading ? <p role="status">Loading investment settings…</p> : <form className="panel admin-settings-form admin-crud-form" onSubmit={submit}><fieldset disabled={busy || 'demoId' in access}><div className="admin-settings-group"><div><TrendingUp size={22} /><h3>Daily income</h3><p>The rate is stored in basis points and applied to every active position.</p></div><div><label>Daily investment rate (%)<input aria-label="Daily investment rate (%)" required type="number" min={1} max={100} step={1} value={form.dailyRate} onChange={event => setForm({ ...form, dailyRate: Number(event.target.value) })} /></label><label>Plan term (days)<input aria-label="Plan term (days)" required type="number" min={1} max={365} step={1} value={form.termDays} onChange={event => setForm({ ...form, termDays: Number(event.target.value) })} /></label></div></div></fieldset>{'demoId' in access && <p className="admin-inline-note">Local preview shows the default rate. Sign in with an administrator account to change live settings.</p>}<div className="admin-modal-actions"><button className="button primary" disabled={busy || 'demoId' in access}>{busy ? 'Saving…' : 'Save investment settings'}</button></div></form>}
+    <div className="panel"><div className="admin-section-heading"><div><h2>Automatic investment positions</h2><p>Opened when an administrator approves a robot payment · latest 500 records</p></div><span className="pill indigo-pill">{data.positions.length} shown</span></div>{data.positions.length ? <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Member</th><th>Country</th><th>Principal</th><th>Daily income</th><th>Progress</th><th>Status</th><th>Opened</th></tr></thead><tbody>{data.positions.map(position => <tr key={position.id}><td><strong>{position.userId.slice(0, 8)}</strong></td><td>{position.country}</td><td>{money(position.principalMinor, position.currency)}</td><td>{money(position.dailyIncomeMinor, position.currency)}</td><td>{position.daysCompleted} / {position.termDays} days</td><td><span className="pill">{position.status}</span></td><td>{date(position.activatedAt)}</td></tr>)}</tbody></table></div> : <div className="admin-empty"><TrendingUp size={30} /><h3>No automatic positions yet</h3><p>Approved robot payments will appear here with the rate and term saved above.</p></div>}</div>
+  </section>
 }
 function AuditManager({ access, revision }: { access: PaymentAccess; revision: number }) {
   const [rows, setRows] = useState<AuditRecord[]>([]); const [error, setError] = useState(''); const [loading, setLoading] = useState(true)

@@ -5,7 +5,7 @@ test('wallet welcome matches LipaHub branding and CLICK HERE opens installation 
   await page.goto('/login')
   await page.getByRole('button', {name: 'Open practice workspace'}).click()
   await expect(page.locator('.wallet-welcome')).toContainText('Welcome to LipaHub')
-  await expect(page.locator('.wallet-welcome')).toContainText('Courses, videos, games, trivia & referrals')
+  await expect(page.locator('.wallet-welcome')).toContainText('Investment plans, daily returns, games, trivia & referrals')
   await expect(page.locator('.hello-badge')).toContainText('Hello, Alex')
   await page.getByRole('button', {name: 'CLICK HERE', exact: true}).click()
   const dialog = page.getByRole('dialog')
@@ -52,7 +52,7 @@ test('an early browser install prompt survives navigation and is used only once'
     window.dispatchEvent(event)
   })
   // Use client navigation to keep the browser's pending event alive.
-  await page.getByRole('link', {name: 'Get the app', exact: true}).first().click()
+  await page.getByRole('link', {name: 'DOWNLOAD LIPAHUB', exact: true}).click()
   await page.getByRole('button', {name: 'Install LipaHub', exact: true}).click()
   await expect(page.getByRole('status')).toContainText('Complete the installation')
   expect(await page.evaluate(() => localStorage.getItem('pwa-prompt-calls'))).toBe('1')

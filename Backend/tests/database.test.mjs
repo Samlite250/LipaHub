@@ -146,7 +146,7 @@ test('signup captures referral levels and counts only approved country-specific 
 test('all migrations apply and every application table enables RLS', async () => {
   const { rows } = await db.query(`select relname,relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relkind='r'`)
-  assert.equal(rows.length, 16)
+  assert.equal(rows.length, 19)
   assert.ok(rows.every(row => row.relrowsecurity), JSON.stringify(rows))
   const bucket = (await db.query(`select * from storage.buckets where id='robot-payment-proofs'`)).rows[0]
   assert.equal(bucket.public, false)
@@ -343,6 +343,13 @@ test('payment approval atomically credits the saved bonus exactly once and conse
   assert.equal((await db.query(`select * from public.system_balance_adjustments where request_id=$1`, [ticket])).rows.length, 1)
   const state = (await db.query(`select status,review_version,bonus_credited_minor from public.robot_activation_requests where id=$1`, [ticket])).rows[0]
   assert.equal(state.status, 'verified'); assert.equal(state.review_version, 2); assert.equal(Number(state.bonus_credited_minor), 261000)
+  const position = (await db.query(`select * from public.investment_positions where payment_request_id=$1`, [ticket])).rows[0]
+  assert.equal(Number(position.principal_minor), 60000)
+  assert.equal(Number(position.daily_rate_basis_points), 800)
+  assert.equal(Number(position.term_days), 30)
+  assert.equal(position.source, 'payment')
+  const summary = (await db.query(`select * from public.investment_position_summary($1)`, [member])).rows[0]
+  assert.equal(Number(summary.daily_income_minor), 4800)
   await role('postgres')
   const clearing = (await db.query(`select balance_minor from public.system_balance_clearing where currency='BIF'`)).rows[0]
   assert.equal(Number(clearing.balance_minor) + Number(wallet.bonus_minor), 0)

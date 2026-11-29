@@ -15,6 +15,7 @@ import { withdrawalRouter } from './withdrawals/router.js'
 import { invitationRouter } from './invitations.js'
 import { referralsRouter } from './referrals.js'
 import { accountActivationRouter, requireAccountActivation } from './account-activation.js'
+import { investmentRouter } from './investments.js'
 
 export function createApp(config: BackendConfig, clients: { auth?: SupabaseClient | null; service?: SupabaseClient | null } = {}) {
   const timedFetch: typeof fetch = (input, init = {}) => fetch(input, { ...init, signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(config.upstreamTimeoutMs)]) : AbortSignal.timeout(config.upstreamTimeoutMs) })
@@ -36,7 +37,7 @@ export function createApp(config: BackendConfig, clients: { auth?: SupabaseClien
   app.get('/api/ready', async (_req, res) => { const status = await ready(); res.status(status.ready ? 200 : 503).json({ ready: status.ready }) })
   app.get('/api/admin/system/status', authenticate(auth), requireAdmin, async (_req, res) => { const status = await ready(); res.status(status.ready ? 200 : 503).json(status) })
   app.use('/api/account-activation', accountActivationRouter(auth, db, config.proofIntake))
-  app.use(['/api/me', '/api/robot-payments', '/api/member-content', '/api/member-balances', '/api/support', '/api/withdrawals', '/api/referrals'], authenticate(auth), (req, res, next) => {
+  app.use(['/api/me', '/api/robot-payments', '/api/member-content', '/api/member-balances', '/api/support', '/api/withdrawals', '/api/referrals', '/api/investments'], authenticate(auth), (req, res, next) => {
     // Account-activation proof submission is validated separately after JSON parsing.
     if (req.baseUrl === '/api/robot-payments' && (req.path.startsWith('/admin/') || (req.method === 'POST' && req.path === '/requests'))) { next(); return }
     requireAccountActivation(db)(req, res, next)
@@ -49,6 +50,7 @@ export function createApp(config: BackendConfig, clients: { auth?: SupabaseClien
   app.use('/api/support', supportRouter(auth, db))
   app.use('/api/withdrawals', withdrawalRouter(auth, db, config.withdrawalRequests))
   app.use('/api/referrals', referralsRouter(auth, db))
+  app.use('/api/investments', investmentRouter(auth, db))
   app.use('/api/invitations', invitationRouter(db))
   app.use((_req, res) => { res.status(404).json({ error: 'Not found', requestId: res.locals.requestId }) })
   app.use(apiError())

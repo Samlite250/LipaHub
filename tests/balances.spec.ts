@@ -39,9 +39,24 @@ test('admin balance edits persist, update member dashboards and keep country wal
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   await adminLink(page, 'Audit log')
   await expect(page.locator('.admin-audit-table tbody tr').filter({ hasText: 'balances.adjust' })).toHaveCount(2)
+  await adminLink(page, 'Investments')
+  await expect(page.getByLabel('Daily investment rate (%)')).toHaveValue('8')
+  await expect(page.getByLabel('Plan term (days)')).toHaveValue('30')
+  await expect(page.getByText('No automatic positions yet')).toBeVisible()
   await page.getByRole('link', { name: 'Back to dashboard', exact: true }).click()
   await expect(page.getByTestId('member-balance')).toHaveText('RF 12,500')
-  await expect(page.getByTestId('member-bonus')).toHaveText('RF 500')
+  await expect(page.getByTestId('member-daily-income')).toHaveText('RF 0')
+  await page.goto('/dashboard/investments')
+  await expect(page.locator('.investment-summary')).toContainText('RF 500')
+  await expect(page.locator('.investment-summary .investment-metric')).toHaveCount(3)
+  await expect(page.locator('.investment-grid .investment-plan-card')).toHaveCount(15)
+  const firstPlan = page.locator('.investment-plan-card').first()
+  await expect(firstPlan).toContainText('Plan 01')
+  await expect(firstPlan).toContainText('Bitcoin')
+  await expect(firstPlan).toContainText('BTC')
+  await expect(page.locator('.investment-grid').getByRole('link', { name: 'Choose plan' })).toHaveCount(15)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await page.goto('/dashboard')
   await page.reload()
   await expect(page.getByTestId('member-balance')).toHaveText('RF 12,500')
   await page.goto('/dashboard/profile')
@@ -88,17 +103,17 @@ test('balance storage rejects stale edits and request reuse, and conserves adjus
   await expect(page.getByTestId('member-balance')).toHaveText('RF 0')
 })
 
-test('all eight admin tabs including support are shown and every tab has working controls', async ({ page }) => {
+test('all nine admin tabs including support are shown and every tab has working controls', async ({ page }) => {
   await page.goto('/admin')
   await page.getByRole('button', { name: 'Open local workspace' }).click()
   const toggle = page.getByRole('button', { name: 'Open admin navigation' })
   if (await toggle.isVisible()) await toggle.click()
   const navigation = page.locator('.admin-sidebar nav')
-  await expect(navigation.getByRole('link')).toHaveCount(8)
+  await expect(navigation.getByRole('link')).toHaveCount(9)
   await expect(navigation.getByRole('link', { name: 'Activity', exact: true })).toHaveCount(0)
   for (const [name, heading] of [
     ['Overview', 'Operations overview'], ['Payments', 'Payment instructions'], ['Withdrawals', 'Withdrawal review'],
-    ['Members', 'Members'], ['Content', 'Content library'], ['Audit log', 'Audit log'],
+    ['Members', 'Members'], ['Content', 'Content library'], ['Investments', 'Investments'], ['Audit log', 'Audit log'],
     ['Settings', 'Settings'], ['Support', 'Support'],
   ]) {
     await adminLink(page, name)

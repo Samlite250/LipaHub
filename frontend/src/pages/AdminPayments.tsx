@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowRight, Banknote, BookOpen, ChevronRight, CreditCard, FileCheck2, Globe2, Image, LayoutDashboard, LifeBuoy, LogOut, Menu, Megaphone, RefreshCw, ScrollText, Search, Settings2, ShieldCheck, SlidersHorizontal, Users, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, Banknote, BookOpen, ChevronRight, CreditCard, FileCheck2, Globe2, Image, LayoutDashboard, LifeBuoy, LogOut, Menu, Megaphone, RefreshCw, ScrollText, Search, Settings2, ShieldCheck, SlidersHorizontal, TrendingUp, Users, X } from 'lucide-react'
 import { Logo, Modal } from '../components'
 import { CountryFlag } from '../CountryFlag'
 import { countries, type Country } from '../domain/countries'
@@ -46,7 +46,7 @@ function InstructionsField({ name, value, onChange, required }: { name: string; 
 }
 
 type AdminTab = 'overview' | 'instructions' | 'proofs' | 'withdrawals' | 'content' | SystemSection
-type NavId = 'overview' | 'payments' | 'withdrawals' | 'support' | 'users' | 'content' | 'audit' | 'settings'
+type NavId = 'overview' | 'payments' | 'withdrawals' | 'support' | 'users' | 'content' | 'investments' | 'audit' | 'settings'
 const navigation: { id: NavId; label: string; icon: typeof LayoutDashboard; path: string; group: string; tone: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, path: '/admin', group: 'Operations', tone: 'teal' },
   { id: 'payments', label: 'Payments', icon: CreditCard, path: '/admin/payments', group: 'Operations', tone: 'blue' },
@@ -54,6 +54,7 @@ const navigation: { id: NavId; label: string; icon: typeof LayoutDashboard; path
   { id: 'support', label: 'Support', icon: LifeBuoy, path: '/admin/support', group: 'Operations', tone: 'violet' },
   { id: 'users', label: 'Members', icon: Users, path: '/admin/users', group: 'Management', tone: 'indigo' },
   { id: 'content', label: 'Content', icon: BookOpen, path: '/admin/resources', group: 'Management', tone: 'green' },
+  { id: 'investments', label: 'Investments', icon: TrendingUp, path: '/admin/investments', group: 'Management', tone: 'green' },
   { id: 'audit', label: 'Audit log', icon: ScrollText, path: '/admin/audit', group: 'Governance', tone: 'slate' },
   { id: 'settings', label: 'Settings', icon: Settings2, path: '/admin/settings', group: 'Governance', tone: 'pink' },
 ]
@@ -67,6 +68,7 @@ function tabTitle(tab: AdminTab) {
   if (tab === 'withdrawals') return 'Withdrawal review'
   if (tab === 'content') return 'Content library'
   if (tab === 'users') return 'Members'
+  if (tab === 'investments') return 'Investments'
   if (tab === 'audit') return 'Audit log'
   if (tab === 'settings') return 'Settings'
   return 'Support'
@@ -78,6 +80,7 @@ function tabDescription(tab: AdminTab) {
   if (tab === 'withdrawals') return 'Approve, reject and settle withdrawal requests with a complete audit trail.'
   if (tab === 'content') return 'Publish learning resources and member announcements.'
   if (tab === 'users') return 'Manage accounts, access and member balances.'
+  if (tab === 'investments') return 'Set the daily rate and monitor positions opened by approved payments.'
   if (tab === 'audit') return 'Review every recorded administrative operation.'
   if (tab === 'settings') return 'Manage the details members see across their workspace.'
   return 'Respond to member requests and close resolved conversations.'
@@ -94,8 +97,8 @@ export function AdminPayments() {
   if (location.pathname === '/admin/payments') tab = view === 'proofs' ? 'proofs' : 'instructions'
   else if (location.pathname === '/admin/withdrawals') tab = 'withdrawals'
   else if (segment === 'resources' || segment === 'announcements' || segment === 'content') tab = 'content'
-  else if (['users', 'settings', 'audit', 'support'].includes(segment)) tab = segment as SystemSection
-  const isSystemTab = ['users', 'settings', 'audit', 'support'].includes(tab)
+  else if (['users', 'settings', 'investments', 'audit', 'support'].includes(segment)) tab = segment as SystemSection
+  const isSystemTab = ['users', 'settings', 'investments', 'audit', 'support'].includes(tab)
   const isPaymentsDataTab = tab === 'overview' || tab === 'instructions' || tab === 'proofs'
   const [menuOpen, setMenuOpen] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -191,6 +194,7 @@ export function AdminPayments() {
     if (item === 'payments') return tab === 'instructions' || tab === 'proofs'
     if (item === 'withdrawals') return tab === 'withdrawals'
     if (item === 'content') return tab === 'content'
+    if (item === 'investments') return tab === 'investments'
     if (item === 'support') return tab === 'support'
     if (item === 'users') return tab === 'users'
     if (item === 'audit') return tab === 'audit'

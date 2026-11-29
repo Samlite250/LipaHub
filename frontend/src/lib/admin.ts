@@ -1,6 +1,6 @@
 import { platformApi } from './platform'
 import type { PaymentAccess } from '../domain/payments'
-import { defaultSettings, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type ManagedUser, type SiteSettings, type UserDraft } from '../domain/admin'
+import { defaultInvestmentSettings, defaultSettings, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type InvestmentAdminData, type InvestmentSettingsDraft, type InvestmentSettingsRecord, type ManagedUser, type SiteSettings, type UserDraft } from '../domain/admin'
 import { normalizeCountry } from '../domain/countries'
 import { demoBalanceEntries } from './balances'
 
@@ -113,6 +113,16 @@ export async function saveSettings(access: PaymentAccess, input: SiteSettings) {
     if ((current?.version || 1) !== input.version) throw new Error('Settings changed. Reload before saving.')
     const next = { ...input, version: input.version + 1 }; store.put({ ...next, id: 'general' }); return next
   })
+}
+export async function loadInvestmentAdmin(access: PaymentAccess): Promise<InvestmentAdminData> {
+  if ('demoId' in access) return { settings: defaultInvestmentSettings, positions: [] }
+  return api<InvestmentAdminData>(access, '/investments')
+}
+export async function saveInvestmentSettings(access: PaymentAccess, input: InvestmentSettingsDraft): Promise<InvestmentSettingsRecord> {
+  if (!Number.isInteger(input.dailyRate) || input.dailyRate < 1 || input.dailyRate > 100) throw new Error('Enter a daily rate between 1 and 100 percent.')
+  if (!Number.isInteger(input.termDays) || input.termDays < 1 || input.termDays > 365) throw new Error('Enter a plan term between 1 and 365 days.')
+  if ('demoId' in access) return { ...defaultInvestmentSettings, dailyRate: input.dailyRate, termDays: input.termDays, version: input.version + 1, updatedAt: new Date().toISOString() }
+  return api<InvestmentSettingsRecord>(access, '/investments/settings', { method: 'PUT', body: JSON.stringify(input) })
 }
 export async function loadAudit(access: PaymentAccess) {
   if ('accessToken' in access) return api<AuditRecord[]>(access, '/audit')

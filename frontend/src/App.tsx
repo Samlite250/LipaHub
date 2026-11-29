@@ -4,7 +4,7 @@ import { useApp } from './state'
 import { AuthPage, ResetPassword } from './pages/Auth'
 import { Landing, Legal, NotFound } from './pages/Landing'
 import { DashboardLayout, DashboardHome } from './pages/Dashboard'
-import { FeaturePage, ProfilePage, PlannedPage } from './pages/Features'
+import { FeaturePage, ProfilePage, PlannedPage, SubmenuTabsPage } from './pages/Features'
 import { RobotsPage } from './pages/Robots'
 import { AdminPayments } from './pages/AdminPayments'
 import { MemberContentPage } from './MemberContent'
@@ -19,6 +19,7 @@ import { InstallAppPage } from './InstallApp'
 import { AccountActivation } from './pages/AccountActivation'
 import { useAccountActivation } from './lib/account-activation'
 import { AboutPage, BusinessPage, EastAfricaPage, GlobalPage, OnlineWorkPage } from './pages/Guides'
+import { InvestmentsPage } from './pages/Investments'
 import { SeoManager } from './lib/seo'
 
 function MemberRoute() {
@@ -64,16 +65,18 @@ export function App() {
       <Route path="withdraw" element={<WithdrawPage />} />
       <Route path="withdraw/:source" element={<WithdrawPage />} />
       <Route path="invite-earn" element={<InviteEarnPage />} />
+      <Route path="investments" element={<InvestmentsPage />} />
       <Route path="referrals" element={<TeamPage />} />
       <Route path="referrals/:level" element={<TeamPage />} />
       <Route path="referrals/:level/:status" element={<TeamPage />} />
       <Route path="language-teaching" element={<ConversationPage teaching />} />
       <Route path="foreigners" element={<ConversationPage />} />
       {(['courses', 'articles', 'ebooks', 'announcements'] as const).map(category => <Route key={category} path={category} element={<MemberContentPage category={category} />} />)}
-<Route path=":feature" element={<PlannedPage />} />
+      <Route path=":feature/:child" element={<SubmenuTabsPage />} />
+      <Route path=":feature" element={<PlannedPage />} />
     </Route>
     <Route path="/admin" element={<AdminPayments />} />
-    {['payments', 'withdrawals', 'users', 'content', 'resources', 'announcements', 'settings', 'audit', 'support'].map(section => <Route key={section} path={`/admin/${section}`} element={<AdminPayments />} />)}
+    {['payments', 'withdrawals', 'users', 'content', 'resources', 'announcements', 'settings', 'investments', 'audit', 'support'].map(section => <Route key={section} path={`/admin/${section}`} element={<AdminPayments />} />)}
     <Route path="*" element={<NotFound />} />
   </Routes></>
 }

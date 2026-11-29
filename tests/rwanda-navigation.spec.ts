@@ -8,14 +8,41 @@ test('Rwanda navigation matches the supplied menu and keeps the existing submenu
   const menu = page.locator('.sidebar nav')
   await expect(menu.locator('.nav-caption')).toHaveText(['Main', 'Accounts', 'Products', 'Settings'])
   const labels = [
-    ['Dashboard', 'Crypto Robotic Trading'],
-    ['Voucher', 'Deposit', 'PayForClient', 'Ranks', 'Withdraw', 'Claim Bonus', 'Whatsapp', 'Team', 'Accounts'],
-    ['Teach Kinyarwanda', 'Chat with Foreigners', 'Digital Marketing', 'Forex Lessons', 'Aviator', 'Spin & Win', 'Fixed Bets', 'Soccer', 'FREE SHOP', 'Whatsapp Earn', 'Movies', 'Meta ADS', 'Reels', 'Articles', 'Ads Earnings', 'Tiktok Earn', 'Youtube Earn', 'Survey Challenge', 'Business Ebooks', 'Buy Airtime'],
+    ['Dashboard', 'Crypto Investment'],
+    ['Voucher', 'Deposit', 'PayForClient', 'Withdraw', 'Investments', 'Whatsapp', 'Benefits', 'Team', 'Accounts'],
+    ['Learning & services', 'Creator earnings', 'Games & entertainment', 'Shop'],
     ['Profile', 'Contact US'],
   ]
   for (const [index, expected] of labels.entries()) await expect(menu.locator('.nav-group').nth(index).locator(':scope > a, :scope > .nav-submenu > .nav-submenu-toggle')).toHaveText(expected)
   await expect(menu.getByRole('link', { name: 'Robotic Plans', exact: true })).toHaveCount(0)
-  await expect(menu.getByRole('link', { name: 'Crypto Robotic Trading', exact: true })).toHaveAttribute('href', '/dashboard/trading')
+  await expect(menu.getByRole('link', { name: 'Crypto Investment', exact: true })).toHaveAttribute('href', '/dashboard/trading')
+  await page.goto('/dashboard/trading')
+  await expect(page.locator('.feature-intro h2')).toHaveText('Crypto Investment')
+  await expect(page.getByText('Investments open automatically when an administrator approves a robot payment.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View investment plans' })).toHaveAttribute('href', '/dashboard/investments')
+  await page.goto('/dashboard')
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Toggle navigation' }).click()
+  await expect(menu.getByRole('link', { name: 'Deposit', exact: true })).toHaveAttribute('href', '/dashboard/deposit')
+  await expect(menu.getByRole('button', { name: 'Voucher', exact: true })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Investments', exact: true })).toHaveAttribute('href', '/dashboard/investments')
+  const benefits = menu.getByRole('button', { name: 'Benefits', exact: true })
+  await benefits.click()
+  const benefitsPanel = page.locator(`[id="${await benefits.getAttribute('aria-controls')}"]`)
+  await expect(benefitsPanel.getByRole('link', { name: 'Ranks', exact: true })).toBeVisible()
+  await expect(benefitsPanel.getByRole('link', { name: 'Claim Bonus', exact: true })).toBeVisible()
+  const learning = menu.getByRole('button', { name: 'Learning & services', exact: true })
+  await learning.click()
+  const learningPanel = page.locator(`[id="${await learning.getAttribute('aria-controls')}"]`)
+  await expect(learningPanel.getByRole('link', { name: 'Teach Kinyarwanda', exact: true })).toBeVisible()
+  await expect(learningPanel.getByRole('button', { name: 'Forex Lessons', exact: true })).toBeVisible()
+  await expect(page.locator('.investment-overview')).toBeVisible()
+  await expect(page.locator('.investment-overview-grid .investment-overview-card')).toHaveCount(2)
+  const plansTile = page.locator('.plans-tile')
+  await expect(plansTile).toContainText('Investment plans')
+  await expect(plansTile).toContainText('15 plans')
+  await expect(plansTile).toContainText('Earn 8% daily for 30 days')
+  await expect(plansTile).toContainText('Explore plans')
+  await expect(plansTile).toHaveAttribute('href', '/dashboard/investments')
   await menu.getByRole('button', { name: 'Team', exact: true }).click()
   const level = menu.getByRole('button', { name: 'Level 2', exact: true })
   await level.click()
@@ -36,6 +63,24 @@ test('Rwanda navigation matches the supplied menu and keeps the existing submenu
   await expect(menu.getByRole('link', { name: 'Reversals', exact: true })).toHaveAttribute('aria-current', 'page')
 })
 
+test('investment cards stay in two columns on mobile and fit small phones', async ({ page }, info) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Open practice workspace' }).click()
+  const grid = page.locator('.investment-overview-grid')
+  await expect(grid.locator('.investment-overview-card')).toHaveCount(2)
+  const columns = () => grid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+  const equalTiles = async () => {
+    const [total, plans] = await Promise.all([page.locator('.total-tile').boundingBox(), page.locator('.plans-tile').boundingBox()])
+    return Math.abs(total!.width - plans!.width) <= 1
+  }
+  await expect.poll(columns).toBe(2)
+  await expect.poll(equalTiles).toBeTruthy()
+  await page.setViewportSize({ width: info.project.name === 'mobile' ? 320 : 1024, height: 740 })
+  await expect.poll(columns).toBe(2)
+  await expect.poll(equalTiles).toBeTruthy()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+})
+
 test('country selection switches Rwanda menu without replacing other country menus', async ({ page }, info) => {
   for (const country of ['Burundi', 'Rwanda']) {
     await page.goto('/register')
@@ -48,7 +93,10 @@ test('country selection switches Rwanda menu without replacing other country men
       await expect(menu.getByRole('link', { name: 'Robotic Plans', exact: true })).toBeVisible()
       await expect(menu.getByRole('link', { name: 'Aviator', exact: true })).toHaveCount(0)
     } else {
-      await expect(menu.getByRole('link', { name: 'Aviator', exact: true })).toBeVisible()
+      const entertainment = menu.getByRole('button', { name: 'Games & entertainment', exact: true })
+      await expect(entertainment).toBeVisible()
+      await entertainment.click()
+      await expect(menu.getByRole('button', { name: 'Aviator', exact: true })).toBeVisible()
       await expect(menu.getByRole('link', { name: 'Robotic Plans', exact: true })).toHaveCount(0)
     }
     if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Close menu' }).click()

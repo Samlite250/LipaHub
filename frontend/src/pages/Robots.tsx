@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowRight, Bot, Check, CheckCircle2, Gift, Globe2, Lightbulb, RotateCcw, Search, TrendingUp, Wallet } from 'lucide-react'
+import { ArrowRight, Bot, Check, CheckCircle2, Eye, EyeOff, Gift, Globe2, Lightbulb, RotateCcw, Search, TrendingUp, Wallet } from 'lucide-react'
 import { RobotPlanIcon } from '../RobotPlanIcon'
 import { hasRobotDashboard, normalizeCountry } from '../domain/countries'
 import { formatRobotMoney, getRobotTerms, ROBOT_CATALOG, ROBOT_FX_REFERENCE, robotMarket, robotWallet, type Robot } from '../domain/robots'
@@ -12,6 +12,10 @@ import './Robots.css'
 import { useMemberBalance } from '../useMemberBalance'
 import { walletMoney } from '../domain/balances'
 import { WalletWelcome } from '../WalletWelcome'
+import { InvestmentSummary } from '../InvestmentSummary'
+import { DashboardExtras } from '../DashboardExtras'
+import { investmentPlanCount } from '../domain/investments'
+import { useInvestmentSettings } from '../useInvestments'
 
 export function RobotsPage() {
   const { demo, session } = useApp()
@@ -24,11 +28,13 @@ export function RobotDashboard() {
   const country = normalizeCountry(demo?.country || session?.user.user_metadata.country)
   const name = demo?.name || session?.user.user_metadata.display_name || 'Member'
   const account = useMemberBalance()
+  const investmentSettings = useInvestmentSettings()
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Robot | null>(null)
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([])
   const [paymentError, setPaymentError] = useState('')
+  const [hidden, setHidden] = useState(false)
   const demoId = demo?.id
   const token = session?.access_token
   const access = useMemo<PaymentAccess | null>(() => demoId ? { demoId } : token ? { accessToken: token } : null, [demoId, token])
@@ -52,18 +58,20 @@ export function RobotDashboard() {
   const wallet = robotWallet(ids, country)
   const readyCount = ROBOT_CATALOG.filter(robot => getRobotTerms(robot.id, country)).length
   const money = (value: number) => formatRobotMoney(value, country)
+  const amount = (value: number) => hidden ? '••••••' : `RF ${(demo ? value : 0).toLocaleString('en-US')}`
   const visible = ROBOT_CATALOG.filter(robot => {
     const matchesSearch = `${robot.name} ${robot.number}`.toLowerCase().includes(search.trim().toLowerCase())
     return matchesSearch && (filter === 'all' || (filter === 'available' && !ids.includes(robot.id) && !paymentRequests.some(row => row.country === country && row.planId === robot.id && row.status !== 'rejected')) || (filter === 'active' && ids.includes(robot.id)))
   })
   return <div className="robot-workspace">
-    <section className="wallet-hero robot-hero"><div className="wallet-top"><span className="hello-badge"><Lightbulb size={15} />{t('hello')}, {name}</span><span className="robot-region"><Globe2 size={14} />{country}</span></div><WalletWelcome /><div className="robot-hero-copy"><div><span className="robot-eyebrow">{t('robotWorkspace')}</span><h2>{t('robotHeroTitle')}</h2><p>{t('robotHeroSubtitle')}</p></div><Bot size={68} strokeWidth={1.2} /></div><div className="robot-hero-bottom"><span><CheckCircle2 size={14} />{readyCount} {t('plansAvailable')}</span><span><Gift size={14} />{t('activationFollowsPayment')}</span></div></section>
+    <section className="wallet-hero robot-hero"><div className="wallet-top"><span className="hello-badge"><Lightbulb size={15} />{t('hello')}, {name}</span><span className="robot-region"><Globe2 size={14} />{country}</span><button className="wallet-visibility" onClick={() => setHidden(!hidden)} aria-label={hidden ? 'Show balances' : 'Hide balances'}>{t('wallet')}{hidden ? <EyeOff size={16} /> : <Eye size={16} />}</button></div><WalletWelcome /><div className="wallet-tiles"><div className="wallet-tile total-tile"><div><span>{t('total')}</span><strong>{amount(78488)}</strong></div><span className="tile-trend"><TrendingUp size={23} /></span></div><Link className="wallet-tile plans-tile" to="/dashboard/investments"><span>Investment plans</span><strong>{investmentPlanCount(country)} plans</strong><small>Earn {investmentSettings.dailyRate}% daily for {investmentSettings.termDays} days</small><span className="plans-tile-action">Explore plans <ArrowRight size={13} /></span></Link></div><div className="robot-hero-copy"><div><span className="robot-eyebrow">{t('robotWorkspace')}</span><h2>{t('robotHeroTitle')}</h2><p>{t('robotHeroSubtitle')}</p></div><Bot size={68} strokeWidth={1.2} /></div><div className="robot-hero-bottom"><span><CheckCircle2 size={14} />{readyCount} {t('plansAvailable')}</span><span><Gift size={14} />{t('activationFollowsPayment')}</span></div></section>
     <div className="stat-grid robot-primary-cards" aria-label="Robot account summary">
       <section className="stat-card blue"><h2>{t('activePlans')}</h2><span className="stat-icon"><Bot size={24} strokeWidth={1.5} /></span><strong data-testid="active-robot-count">{wallet.active.length}<span className="stat-value-detail"> / 33</span></strong><button className="stat-card-link" onClick={() => { setFilter('active'); setSearch(''); document.getElementById('robot-catalogue')?.scrollIntoView({ block: 'start' }) }}>{t('viewActivePlans')} <ArrowRight size={12} /></button></section>
       <section className="stat-card green"><h2>{t('receivedBonuses')}</h2><span className="stat-icon"><Gift size={24} strokeWidth={1.5} /></span><strong data-testid="robot-bonus">{account.wallet ? walletMoney(account.wallet.bonusMinor, account.wallet.currency) : account.error ? t('unavailable') : t('loadingText')}</strong><small>{t('accountBonusesOnce')}</small></section>
       <section className="stat-card red"><h2>{t('totalActivatedValue')}</h2><span className="stat-icon"><TrendingUp size={24} strokeWidth={1.5} /></span><strong data-testid="robot-activated-value">{market.currency ? money(demo ? wallet.spent : approved.reduce((sum, row) => sum + row.quote.value, 0)) : t('unavailable')}</strong><small>{t('approvedActivationValue')}</small></section>
       <section className="stat-card yellow"><h2>{t('availableFunds')}</h2><span className="stat-icon"><Wallet size={24} strokeWidth={1.5} /></span><strong data-testid="robot-funds">{account.wallet ? walletMoney(account.wallet.availableMinor, account.wallet.currency) : account.error ? t('unavailable') : t('loadingText')}</strong><small>{t('accountBalance')}</small></section>
     </div>
+    <InvestmentSummary country={country} />
     {account.error && <p className="form-error" role="alert">{account.error} <button className="text-link" onClick={account.refresh}>{t('retryBalance')}</button></p>}
     {paymentError && <p className="form-error" role="alert">{paymentError}</p>}
     {resetNotice && <p className="form-success" role="status">{t('practiceResetPrefix')} {country}{t('practiceResetSuffix')}</p>}
@@ -84,6 +92,7 @@ export function RobotDashboard() {
       </article>
     })}</div>
     {visible.length === 0 && <div className="robot-empty panel"><Bot size={30} /><h3>{t('noMatchingRobots')}</h3><p>{t('noMatchingHint')}</p><button className="text-link" onClick={() => { setFilter('all'); setSearch('') }}>{t('showAll33')}</button></div>}
+    <DashboardExtras amount={amount} hidden={hidden} />
     {selected && country && access && <ActivationPayment robot={selected} country={country} access={access} request={paymentRequests.find(row => row.country === country && row.planId === selected.id)} close={() => setSelected(null)} submitted={row => setPaymentRequests(previous => [row, ...previous.filter(item => item.id !== row.id)])} />}
   </div>
 }
