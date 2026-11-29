@@ -85,7 +85,9 @@ test('investment cards stay in two columns on mobile and fit small phones', asyn
     await expect.poll(walletHeight).toBeLessThan(130)
     await expect(grid.locator('.investment-card-note').first()).toBeVisible()
     await expect(grid.locator('.investment-card-foot').last()).toBeVisible()
+    await expect(page.locator('.plans-tile-action')).toContainText('Explore plans')
     await expect(page.locator('.plans-tile-action svg')).toBeVisible()
+    await expect.poll(() => page.locator('.plans-tile-action').evaluate(action => action.getBoundingClientRect().height)).toBeLessThan(20)
     await expect.poll(() => page.locator('.investment-overview-card,.wallet-tile').evaluateAll(cards => cards.every(card => card.scrollHeight <= card.getBoundingClientRect().height + 1))).toBeTruthy()
   }
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
