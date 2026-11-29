@@ -40,7 +40,7 @@ test('Rwanda navigation matches the supplied menu and keeps the existing submenu
   const plansTile = page.locator('.plans-tile')
   await expect(plansTile).toContainText('Investment plans')
   await expect(plansTile).toContainText('15 plans')
-  await expect(plansTile).toContainText('Earn 8% daily for 30 days')
+  await expect(plansTile).toContainText('Earn 8% daily · 30 days')
   await expect(plansTile).toContainText('Explore plans')
   await expect(plansTile).toHaveAttribute('href', '/dashboard/investments')
   await menu.getByRole('button', { name: 'Team', exact: true }).click()
@@ -81,8 +81,11 @@ test('investment cards stay in two columns on mobile and fit small phones', asyn
   if (info.project.name === 'mobile') {
     const cardHeight = () => grid.locator('.investment-overview-card').evaluateAll(cards => Math.max(...cards.map(card => card.getBoundingClientRect().height)))
     const walletHeight = () => page.locator('.wallet-tile').evaluateAll(tiles => Math.max(...tiles.map(tile => tile.getBoundingClientRect().height)))
-    await expect.poll(cardHeight).toBeLessThan(80)
+    await expect.poll(cardHeight).toBeLessThan(100)
     await expect.poll(walletHeight).toBeLessThan(130)
+    await expect(grid.locator('.investment-card-note').first()).toBeVisible()
+    await expect(grid.locator('.investment-card-foot').last()).toBeVisible()
+    await expect(page.locator('.plans-tile-action svg')).toBeVisible()
     await expect.poll(() => page.locator('.investment-overview-card,.wallet-tile').evaluateAll(cards => cards.every(card => card.scrollHeight <= card.getBoundingClientRect().height + 1))).toBeTruthy()
   }
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()

@@ -23,13 +23,13 @@ export function InvestmentSummary({ country }: { country: Country | null }) {
       <Link className="investment-overview-card investment-card-active" to="/dashboard/investments">
         <span className="investment-card-top"><Layers3 size={18} />Active investments</span>
         <strong className="investment-card-value">{value(String(active.length))}<span className="investment-card-unit"> / {plans}</span></strong>
-        <span className="investment-card-note">Daily income is calculated every 24 hours</span>
+        <span className="investment-card-note">Earn {settings.dailyRate}% every 24 hours</span>
         <span className="investment-card-foot">View positions <ArrowRight size={13} /></span>
       </Link>
       <Link className="investment-overview-card investment-card-capital" to="/dashboard/investments">
         <span className="investment-card-top"><CircleDollarSign size={18} />Invested capital</span>
         <strong className="investment-card-value">{value(walletMoney(principal, currency))}</strong>
-        <span className="investment-card-note">Principal in active plans only</span>
+        <span className="investment-card-note">Active plans only</span>
         <span className="investment-card-foot">View holdings <ArrowRight size={13} /></span>
       </Link>
     </div>
