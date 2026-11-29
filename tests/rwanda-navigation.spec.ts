@@ -78,6 +78,13 @@ test('investment cards stay in two columns on mobile and fit small phones', asyn
   await page.setViewportSize({ width: info.project.name === 'mobile' ? 320 : 1024, height: 740 })
   await expect.poll(columns).toBe(2)
   await expect.poll(equalTiles).toBeTruthy()
+  if (info.project.name === 'mobile') {
+    const cardHeight = () => grid.locator('.investment-overview-card').evaluateAll(cards => Math.max(...cards.map(card => card.getBoundingClientRect().height)))
+    const walletHeight = () => page.locator('.wallet-tile').evaluateAll(tiles => Math.max(...tiles.map(tile => tile.getBoundingClientRect().height)))
+    await expect.poll(cardHeight).toBeLessThan(80)
+    await expect.poll(walletHeight).toBeLessThan(130)
+    await expect.poll(() => page.locator('.investment-overview-card,.wallet-tile').evaluateAll(cards => cards.every(card => card.scrollHeight <= card.getBoundingClientRect().height + 1))).toBeTruthy()
+  }
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
 })
 
