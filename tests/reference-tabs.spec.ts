@@ -7,22 +7,57 @@ async function open(page: Page, route: string) {
   await page.getByRole('button', { name: 'Open practice workspace' }).click()
   await page.goto(`/dashboard/${route}`)
 }
-test('deposit shows Rwanda providers, expands details and returns to the dashboard', async ({ page }) => {
+async function image(page: Page) {
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 140
+    const context = canvas.getContext('2d')!; context.fillStyle = '#fff'; context.fillRect(0, 0, 320, 140); context.fillStyle = '#17272e'; context.font = '20px sans-serif'; context.fillText('TEST IMAGE', 25, 50); context.font = '14px sans-serif'; context.fillText('Not a payment receipt', 25, 90)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  return { name: 'test-image-not-a-receipt.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }
+}
+test('deposit publishes instructions, submits a receipt and credits after admin approval', async ({ page }) => {
+  test.setTimeout(60_000)
   await open(page, 'deposit')
-  await page.getByRole('button', { name: 'Deposit with MTN' }).click()
-  await expect(page.getByRole('heading', { name: 'MTN Mobile Money' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Deposit with MTN' })).toHaveAttribute('aria-expanded', 'true')
-  await page.getByRole('button', { name: 'Deposit with Airtel' }).click()
-  await expect(page.getByRole('heading', { name: 'Airtel Mobile Money' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'MTN Mobile Money' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Go to dashboard' }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
-  await page.goto('/register')
-  await selectCountry(page, 'Burundi')
-  await page.getByRole('button', { name: 'Open practice workspace' }).click()
-  await page.goto('/dashboard/deposit')
-  await expect(page.getByText('Deposit options for Burundi have not been published yet.', { exact: false })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Deposit with MTN' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'No published methods' })).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'Deposit instructions not published' })).toBeVisible()
+
+  await page.goto('/admin/deposits')
+  await page.getByRole('button', { name: 'Open local workspace' }).click()
+  await page.getByRole('tab', { name: 'Deposit instructions' }).click()
+  const method = page.locator('.admin-method-editor').filter({ has: page.getByRole('heading', { name: 'MTN', exact: true }) })
+  await method.getByLabel('Recipient phone / code / wallet address').fill('DEMO-DEPOSIT-MTN')
+  await method.getByLabel('Recipient name (if applicable)').fill('Preview recipient')
+  await method.getByLabel('Deposit instructions').fill('TEST DEPOSIT INSTRUCTIONS. Do not send money.')
+  await method.getByLabel('Publish MTN').check()
+  await page.getByRole('button', { name: 'Save deposit instructions' }).click()
+  await expect(page.locator('.form-success')).toContainText('Deposit instructions saved.')
+
+  await open(page, 'deposit')
+  await expect(page.getByRole('heading', { name: 'MTN deposit details' })).toBeVisible()
+  await expect(page.locator('.payment-instructions-copy')).toContainText('TEST DEPOSIT INSTRUCTIONS')
+  await page.getByRole('button', { name: 'MTN', exact: true }).click()
+  await page.getByLabel('Deposit amount').fill('2500')
+  await page.getByLabel('Full name').fill('Deposit Tester')
+  await page.getByLabel('Phone number', { exact: true }).fill('+250788000123')
+  await page.locator('input[type=file]').setInputFiles(await image(page))
+  await page.getByRole('checkbox').check()
+  await expect(page.getByRole('button', { name: 'Submit deposit proof' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Submit deposit proof' }).click()
+  await expect(page.locator('.form-success')).toContainText('was submitted for review.')
+  await page.getByRole('button', { name: /^History/ }).click()
+  await expect(page.getByRole('heading', { name: 'Deposit history' })).toBeVisible()
+  await expect(page.locator('.deposit-history')).toContainText('Pending review')
+
+  await page.goto('/admin/deposits')
+  await page.getByRole('button', { name: 'Open local workspace' }).click()
+  await expect(page.getByRole('heading', { name: /2,500 deposit/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Approve deposit' }).click()
+  await page.getByLabel('Review note').fill('Matched the demo receipt.')
+  await page.getByLabel('I checked the receipt and matched it to the payment records.').check()
+  await page.getByRole('button', { name: 'Confirm approval' }).click()
+  await expect(page.locator('.admin-proof-card')).toContainText('Credited')
+  await expect(page.locator('.admin-proof-card')).toContainText('RF 2,500 was credited to the main balance once.')
+  await expect(page.locator('.admin-proof-card')).toContainText('Matched the demo receipt.')
 })
 
 test('voucher uses account funds, explains PIN availability and opens history', async ({ page }) => {

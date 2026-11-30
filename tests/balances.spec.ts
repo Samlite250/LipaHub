@@ -103,16 +103,16 @@ test('balance storage rejects stale edits and request reuse, and conserves adjus
   await expect(page.getByTestId('member-balance')).toHaveText('RF 0')
 })
 
-test('all nine admin tabs including support are shown and every tab has working controls', async ({ page }) => {
+test('all ten admin tabs including support are shown and every tab has working controls', async ({ page }) => {
   await page.goto('/admin')
   await page.getByRole('button', { name: 'Open local workspace' }).click()
   const toggle = page.getByRole('button', { name: 'Open admin navigation' })
   if (await toggle.isVisible()) await toggle.click()
   const navigation = page.locator('.admin-sidebar nav')
-  await expect(navigation.getByRole('link')).toHaveCount(9)
+  await expect(navigation.getByRole('link')).toHaveCount(10)
   await expect(navigation.getByRole('link', { name: 'Activity', exact: true })).toHaveCount(0)
   for (const [name, heading] of [
-    ['Overview', 'Operations overview'], ['Payments', 'Payment instructions'], ['Withdrawals', 'Withdrawal review'],
+    ['Overview', 'Operations overview'], ['Payments', 'Payment instructions'], ['Deposits', 'Deposits'], ['Withdrawals', 'Withdrawal review'],
     ['Members', 'Members'], ['Content', 'Content library'], ['Investments', 'Investments'], ['Audit log', 'Audit log'],
     ['Settings', 'Settings'], ['Support', 'Support'],
   ]) {

@@ -76,7 +76,7 @@ Build with `npm run build`. Host `frontend/dist` with SPA routing (the supplied 
 
 ## Remaining launch work
 
-Payment proof intake stays disabled until private storage and actual recipient instructions have been verified. Proof review still cannot confirm payments or activate a plan. Withdrawals, provider-backed deposits, vouchers, referral rewards, automatic robot activation, live trading and community delivery are not implemented by this milestone. The trading page remains an educational simulation. Business rules and providers are needed to implement these services correctly. Final operator contact, terms, privacy and retention policies also need completion before public launch.
+Apply migration 017 and keep `DEPOSIT_REQUESTS_ENABLED=false` until private storage and actual recipient instructions have been verified. Manual deposit proof review cannot confirm payments with a provider; approval credits the member balance once from the administrator's own verification. Withdrawals, provider-backed deposits, vouchers, referral rewards, automatic robot activation, live trading and community delivery are not implemented by this milestone. The trading page remains an educational simulation. Business rules and providers are needed to implement these services correctly. Final operator contact, terms, privacy and retention policies also need completion before public launch.
 
 ## Supported country expansion
 

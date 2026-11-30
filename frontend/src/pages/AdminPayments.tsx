@@ -16,6 +16,7 @@ import { AdminSystem, type SystemSection } from './AdminSystem'
 import './AdminSystem.css'
 import './AdminDashboard.css'
 import { AdminWithdrawals } from './AdminWithdrawals'
+import { AdminDeposits } from './AdminDeposits'
 import { demoEnabled } from '../lib/platform'
 import { formatRobotMoney } from '../domain/robots'
 import { paymentRequestTitle } from '../domain/payments'
@@ -45,11 +46,12 @@ function InstructionsField({ name, value, onChange, required }: { name: string; 
   </div>
 }
 
-type AdminTab = 'overview' | 'instructions' | 'proofs' | 'withdrawals' | 'content' | SystemSection
-type NavId = 'overview' | 'payments' | 'withdrawals' | 'support' | 'users' | 'content' | 'investments' | 'audit' | 'settings'
+type AdminTab = 'overview' | 'instructions' | 'proofs' | 'deposits' | 'withdrawals' | 'content' | SystemSection
+type NavId = 'overview' | 'payments' | 'deposits' | 'withdrawals' | 'support' | 'users' | 'content' | 'investments' | 'audit' | 'settings'
 const navigation: { id: NavId; label: string; icon: typeof LayoutDashboard; path: string; group: string; tone: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, path: '/admin', group: 'Operations', tone: 'teal' },
   { id: 'payments', label: 'Payments', icon: CreditCard, path: '/admin/payments', group: 'Operations', tone: 'blue' },
+  { id: 'deposits', label: 'Deposits', icon: ArrowDownLeft, path: '/admin/deposits', group: 'Operations', tone: 'green' },
   { id: 'withdrawals', label: 'Withdrawals', icon: Banknote, path: '/admin/withdrawals', group: 'Operations', tone: 'amber' },
   { id: 'support', label: 'Support', icon: LifeBuoy, path: '/admin/support', group: 'Operations', tone: 'violet' },
   { id: 'users', label: 'Members', icon: Users, path: '/admin/users', group: 'Management', tone: 'indigo' },
@@ -65,6 +67,7 @@ function tabTitle(tab: AdminTab) {
   if (tab === 'overview') return 'Operations overview'
   if (tab === 'instructions') return 'Payment instructions'
   if (tab === 'proofs') return 'Proof submissions'
+  if (tab === 'deposits') return 'Deposits'
   if (tab === 'withdrawals') return 'Withdrawal review'
   if (tab === 'content') return 'Content library'
   if (tab === 'users') return 'Members'
@@ -77,6 +80,7 @@ function tabDescription(tab: AdminTab) {
   if (tab === 'overview') return 'Monitor payment reviews, payouts and member support in one place.'
   if (tab === 'instructions') return 'Publish the exact payment steps members should follow.'
   if (tab === 'proofs') return 'Inspect payment evidence and keep the review queue moving.'
+  if (tab === 'deposits') return 'Publish deposit recipients and credit verified member deposits.'
   if (tab === 'withdrawals') return 'Approve, reject and settle withdrawal requests with a complete audit trail.'
   if (tab === 'content') return 'Publish learning resources and member announcements.'
   if (tab === 'users') return 'Manage accounts, access and member balances.'
@@ -95,6 +99,7 @@ export function AdminPayments() {
   const contentCollection = segment === 'announcements' ? 'announcements' : 'resources'
   let tab: AdminTab = 'overview'
   if (location.pathname === '/admin/payments') tab = view === 'proofs' ? 'proofs' : 'instructions'
+  else if (location.pathname === '/admin/deposits') tab = 'deposits'
   else if (location.pathname === '/admin/withdrawals') tab = 'withdrawals'
   else if (segment === 'resources' || segment === 'announcements' || segment === 'content') tab = 'content'
   else if (['users', 'settings', 'investments', 'audit', 'support'].includes(segment)) tab = segment as SystemSection
@@ -192,6 +197,7 @@ export function AdminPayments() {
   const attentionRows = requests.filter(row => row.status === 'pending_review' || row.status === 'under_review').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, 5)
   function isCurrent(item: NavId) {
     if (item === 'payments') return tab === 'instructions' || tab === 'proofs'
+    if (item === 'deposits') return tab === 'deposits'
     if (item === 'withdrawals') return tab === 'withdrawals'
     if (item === 'content') return tab === 'content'
     if (item === 'investments') return tab === 'investments'
@@ -234,7 +240,7 @@ export function AdminPayments() {
     <div className="admin-body">
       <header className="admin-topbar"><button className="admin-menu-toggle" type="button" aria-label={menuOpen ? 'Close admin navigation' : 'Open admin navigation'} aria-expanded={menuOpen} aria-controls="admin-sidebar" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button><div className="admin-breadcrumb"><span>Admin</span><ChevronRight size={14} /><strong>{title}</strong></div><div className="admin-topbar-actions"><Link className="admin-member-link" to={demo || session ? '/dashboard' : '/login'} aria-label="Back to dashboard" title="Back to dashboard"><ArrowDownLeft size={18} /></Link><button className="admin-appearance" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}><SlidersHorizontal size={17} /></button>{access && <button className="admin-mobile-logout" aria-label="Sign out" onClick={() => void logout()}><LogOut size={17} /></button>}<span className={`admin-access-badge ${preview ? 'demo' : ''}`}><span />{access ? preview ? 'Local workspace' : 'Administrator' : 'Restricted access'}</span><span className="admin-avatar" aria-label="Administrator profile">{adminInitial}</span></div></header>
       <main className="admin-content" id="admin-main">
-        <div className={`admin-page-title${tab === 'overview' && access ? ' admin-page-hero' : ''}`}><div><span className="admin-eyebrow">LIPAHUB / ADMINISTRATION</span><h1>{title}</h1><p>{tabDescription(tab)}</p></div>{access && (tab === 'overview' || tab === 'instructions' || tab === 'proofs') && <button className="button secondary small" disabled={loading || busy} onClick={() => { setMessage(''); setRevision(value => value + 1) }}><RefreshCw size={15} className={loading ? 'admin-spin' : ''} />Refresh data</button>}</div>
+        <div className={`admin-page-title${tab === 'overview' && access ? ' admin-page-hero' : ''}`}><div><span className="admin-eyebrow">LIPAHUB / ADMINISTRATION</span><h1>{title}</h1><p>{tabDescription(tab)}</p></div>{access && (tab === 'overview' || tab === 'instructions' || tab === 'proofs' || tab === 'deposits') && <button className="button secondary small" disabled={loading || busy} onClick={() => { setMessage(''); setRevision(value => value + 1) }}><RefreshCw size={15} className={loading ? 'admin-spin' : ''} />Refresh data</button>}</div>
         {!access ? <section className="admin-access-panel panel"><div className="admin-access-art"><ShieldCheck size={48} /><span>SECURE OPERATIONS</span><h2>Run LipaHub with a complete audit trail.</h2><p>Review payments and payouts, manage members and balances, publish content and respond to support requests.</p></div><div className="admin-access-copy"><span className="admin-eyebrow">ADMINISTRATOR ACCESS</span><h2>Admin workspace</h2><p>{session && !isAdmin ? 'Your account does not have the administrator role.' : 'Sign in with an administrator account to access live operations' + (demoEnabled ? ', or open the local workspace.' : '.')}</p>{demoEnabled && <button className="button primary" onClick={() => { if (!demo) startDemo(); setPreview(true) }}>Open local workspace<ArrowRight size={16} /></button>}{!session && <Link className="text-link" to="/login">Sign in as administrator<ChevronRight size={14} /></Link>}{demoEnabled && <small>The local workspace uses this browser only and does not grant live admin permissions.</small>}</div></section> : <>
           {preview && <div className="admin-environment"><ShieldCheck size={17} /><p><strong>Local workspace</strong>You are working with local browser data. Live withdrawals and support are read-only placeholders.</p><span>BROWSER LOCAL</span></div>}
           {error && !isSystemTab && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}{loading && isPaymentsDataTab && <p className="admin-loading" role="status">Loading workspace data…</p>}
@@ -276,6 +282,7 @@ export function AdminPayments() {
             </section>
             <div className="admin-proof-list">{!filtered.length && <EmptyState filtered={requests.length > 0} reset={() => { setSearch(''); setStatus('all'); setMarketFilter('all') }} />}{filtered.map(row => <ProofReview key={`${row.id}-${row.status}-${row.reviewNote}`} row={row} access={access} openImage={id => setImage({ row, id })} updated={() => setRevision(value => value + 1)} />)}</div>
           </>}
+          {tab === 'deposits' && <AdminDeposits access={access} revision={revision} onChanged={() => setRevision(value => value + 1)} />}
           {tab === 'withdrawals' && <AdminWithdrawals access={access} revision={revision} onChanged={() => setRevision(value => value + 1)} />}
           {tab === 'content' && <><div className="admin-subtabs" role="tablist" aria-label="Content type"><button role="tab" aria-selected={contentCollection === 'resources'} onClick={() => go('resources')}><BookOpen size={15} />Resources</button><button role="tab" aria-selected={contentCollection === 'announcements'} onClick={() => go('announcements')}><Megaphone size={15} />Announcements</button></div><AdminSystem key={contentCollection} section={contentCollection} access={access} revision={revision} /></>}
           {isSystemTab && <AdminSystem key={tab} section={tab as SystemSection} access={access} revision={revision} />}

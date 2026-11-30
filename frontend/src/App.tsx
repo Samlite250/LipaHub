@@ -10,7 +10,8 @@ import { AdminPayments } from './pages/AdminPayments'
 import { MemberContentPage } from './MemberContent'
 import { SupportPage } from './pages/Support'
 import { TransactionsPage } from './pages/Transactions'
-import { DepositPage, VoucherPage, WithdrawPage, TeamPage } from './pages/AccountTabs'
+import { VoucherPage, WithdrawPage, TeamPage } from './pages/AccountTabs'
+import { DepositPage } from './pages/DepositPage'
 import { InviteEarnPage } from './InviteLink'
 import { ConversationPage } from './pages/Conversations'
 import { invitationReference } from './lib/invitations'
@@ -76,7 +77,7 @@ export function App() {
       <Route path=":feature" element={<PlannedPage />} />
     </Route>
     <Route path="/admin" element={<AdminPayments />} />
-    {['payments', 'withdrawals', 'users', 'content', 'resources', 'announcements', 'settings', 'investments', 'audit', 'support'].map(section => <Route key={section} path={`/admin/${section}`} element={<AdminPayments />} />)}
+    {['payments', 'deposits', 'withdrawals', 'users', 'content', 'resources', 'announcements', 'settings', 'investments', 'audit', 'support'].map(section => <Route key={section} path={`/admin/${section}`} element={<AdminPayments />} />)}
     <Route path="*" element={<NotFound />} />
   </Routes></>
 }

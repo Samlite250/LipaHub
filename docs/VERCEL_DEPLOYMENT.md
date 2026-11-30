@@ -44,7 +44,7 @@ Keep private keys in the server environment only. Rebuild/redeploy after changin
 
 ## 4. Supabase setup
 
-For a new empty database, run `Backend/setup/new-project.sql` once, or authorize Supabase so the assistant can apply it. That file contains migrations 001 through 011 in order. Existing databases must apply only their missing migrations; see [LIVE_SETUP.md](LIVE_SETUP.md). Configure email/password Auth, an 8-character minimum password, disabled email confirmation, recovery email delivery and the first trusted administrator.
+For a new empty database, run `Backend/setup/new-project.sql` once, or authorize Supabase so the assistant can apply it. That file contains migrations 001 through 017 in order. Existing databases must apply only their missing migrations; see [LIVE_SETUP.md](LIVE_SETUP.md). Configure email/password Auth, an 8-character minimum password, disabled email confirmation, recovery email delivery and the first trusted administrator.
 
 After Vercel returns the production `https://...vercel.app` URL, set that as the Supabase Auth Site URL and allow these redirects:
 
@@ -71,7 +71,7 @@ Rate limiting in the API uses an instance-local memory store. Vercel can run mul
 
 ## Functionality and the custom domain
 
-Connecting Supabase enables the implemented real-account, administration, content, support and account-history services after live verification. Hosting does not implement provider deposits, withdrawals, vouchers, referral rewards, robot activation or live trading; those workflows still need product rules and integrations. Do not present them as completed services.
+Connecting Supabase enables the implemented real-account, administration, content, support and account-history services after live verification. Manual deposit proof review is available only after migration 017 and `DEPOSIT_REQUESTS_ENABLED=true`; hosting does not implement provider deposits, withdrawals, vouchers, referral rewards, robot activation or live trading. Those workflows still need product rules and integrations. Do not present them as completed services.
 
 After the `vercel.app` deployment is verified, add the custom domain in Vercel and configure the DNS records Vercel supplies. Update Supabase Site URL/redirects and any explicit `WEB_ORIGIN` to the new domain, then redeploy if environment values changed. The same-origin API transport needs no separate API-domain change.
 

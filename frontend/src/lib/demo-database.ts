@@ -7,9 +7,9 @@ export function idbComplete(tx: IDBTransaction): Promise<void> {
 }
 export async function openDemoDatabase(): Promise<IDBDatabase> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const opening = indexedDB.open('lipahub-balance-preview', 2)
+    const opening = indexedDB.open('lipahub-balance-preview', 3)
     opening.onupgradeneeded = () => {
-      for (const [name, keyPath] of [['wallets', 'id'], ['entries', 'requestId'], ['instructions', 'country'], ['requests', 'id'], ['migrations', 'id']]) {
+      for (const [name, keyPath] of [['wallets', 'id'], ['entries', 'requestId'], ['instructions', 'country'], ['requests', 'id'], ['migrations', 'id'], ['depositInstructions', 'country'], ['depositRequests', 'id']]) {
         if (!opening.result.objectStoreNames.contains(name)) opening.result.createObjectStore(name, { keyPath })
       }
     }

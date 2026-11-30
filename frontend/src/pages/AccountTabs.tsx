@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, CreditCard, History, LockKeyhole, RefreshCw, ShieldCheck, Ticket, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, History, LockKeyhole, RefreshCw, Ticket, Users, Wallet } from 'lucide-react'
 import { Modal, Panel } from '../components'
 import { useMemberBalance } from '../useMemberBalance'
 import { walletMoney } from '../domain/balances'
-import { normalizeCountry } from '../domain/countries'
 import { useApp } from '../state'
 import { platformApi } from '../lib/platform'
 import './ReferenceTabs.css'
@@ -13,15 +12,6 @@ function AccountFunds() {
   const account = useMemberBalance()
   return <div className="reference-funds"><span><Wallet size={18} />Main balance</span><strong>{account.wallet ? walletMoney(account.wallet.availableMinor, account.wallet.currency) : account.error ? 'Unavailable' : 'Loading…'}</strong><span>Activation balance</span><strong className="reference-secondary-amount">Unavailable</strong><small>Activation funds will appear when account activation is enabled.</small>{account.error && <button className="text-link" onClick={account.refresh}>Retry balance</button>}</div>
 }
-function ServiceNote({ children }: { children: React.ReactNode }) { return <div className="reference-notice"><ShieldCheck size={19} /><p>{children}</p></div> }
-
-export function DepositPage() {
-  const { demo, session } = useApp()
-  const country = normalizeCountry(demo?.country || session?.user.user_metadata.country)
-  const [provider, setProvider] = useState<string | null>(null)
-  return <Panel title="Deposit" className="reference-page"><div className="reference-body"><div className="reference-intro"><span className="eyebrow">YOUR ACCOUNT</span><h2>Deposit</h2><p>Deposit to your account for spinning or buying vouchers.</p></div>{country === 'Rwanda' ? <div className="deposit-methods">{['MTN', 'Airtel'].map(name => <button key={name} className="button primary" aria-expanded={provider === name} aria-controls="deposit-provider" onClick={() => setProvider(provider === name ? null : name)}><CreditCard size={18} />Deposit with {name}<ArrowRight size={16} /></button>)}<Link className="button reference-gold" to="/dashboard">Go to dashboard<ArrowRight size={16} /></Link></div> : <ServiceNote>Deposit options for {country || 'your country'} have not been published yet. Please contact support for help.</ServiceNote>}{provider && <section id="deposit-provider" className="reference-detail" aria-live="polite"><span className="icon-chip teal"><CreditCard size={20} /></span><h3>{provider} Mobile Money</h3><p>{provider} deposits are not available yet. Recipient details and payment instructions will appear here when this service is enabled.</p><Link className="text-link" to="/dashboard/support">Contact support<ArrowRight size={14} /></Link></section>}<div className="reference-inline-links"><Link className="text-link" to="/dashboard/transactions"><History size={15} />Balance history</Link><Link className="text-link" to="/dashboard/support">Need help?</Link></div></div></Panel>
-}
-
 export function VoucherPage() {
   const location = useLocation()
   const history = location.pathname.endsWith('/history')

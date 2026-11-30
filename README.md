@@ -89,7 +89,7 @@ Open **http://127.0.0.1:5173/admin** and select **Open admin demo**, or sign in 
 Country cards open their payment settings. The proof queue supports name, phone, request ID, reference and plan searches plus country/status filters. Reviewing a recent submission opens that request in the queue. Activity shows submission dates and current review notes, rather than a historical event audit. `/admin/payments` still opens payment configuration directly. Live API authorization and the existing proof-review boundaries remain in place.
 User management includes names, emails, display phone numbers, countries, roles, suspension and audited available/bonus balance corrections, with confirmed deletion and self-access protection. Published content and support settings feed the member pages. Live system administration requires `Backend/migrations/002_system_administration.sql` and `003_account_balances.sql` and the server-only Supabase service credential. See [system admin setup, security and verification limits](docs/SYSTEM_ADMIN.md).
 
-The seven primary admin tabs are Overview, Users, Payments, Resources, Announcements, System settings and Audit log. **Balances** in each user row opens country-specific available/bonus funds, mandatory reasons, confirmation and adjustment history. Saved corrections appear on the member dashboard. See [account balance setup and ledger behavior](docs/ACCOUNT_BALANCES.md).
+The admin navigation includes Overview, Payments, Deposits, Withdrawals, Support, Members, Content, Investments, Audit log and Settings. **Balances** in each user row opens country-specific available/bonus funds, mandatory reasons, confirmation and adjustment history. Saved corrections appear on the member dashboard. See [account balance setup and ledger behavior](docs/ACCOUNT_BALANCES.md).
 
 ## Payment instructions and proof submission
 
@@ -123,7 +123,7 @@ Real account balances are read from the authenticated balance API, start at zero
 | `/dashboard/trading` | Deterministic educational simulation with virtual units, two exposure options and reset |
 | `/dashboard/robots` | Country-specific 33-plan catalogue, payment instructions and proof submission; Rwanda redirects to its original dashboard |
 | `/dashboard/chat` | Local composer preview, no live delivery or rewards |
-| `/dashboard/deposit`, `/dashboard/voucher`, `/dashboard/voucher/history` | Provider selection, account balances, PIN availability and voucher history interface; financial actions await services |
+| `/dashboard/deposit`, `/dashboard/voucher`, `/dashboard/voucher/history` | Manual deposit proof submission and history with published instructions; voucher PIN/history interface remains preview-only |
 | `/dashboard/withdraw`, `/dashboard/withdraw/:source` | Withdrawal source navigation, balance availability and payout/history screens |
 | `/dashboard/referrals`, `/dashboard/referrals/:level`, `/dashboard/referrals/:level/:status` | Team levels, status filters and pending referral-data state |
 | `/dashboard/language-teaching`, `/dashboard/foreigners` | Kinyarwanda writing practice and conversation matching interface; no live matching or rewards |
@@ -131,7 +131,7 @@ Real account balances are read from the authenticated balance API, start at zero
 | `/dashboard/transactions` | Authenticated balance correction history scoped to the current member; browser demo history stays separate |
 | `/dashboard/support`, `/admin/support` | Private member support tickets and staff replies/status changes after migration 004 |
 | Additional reference menu entries under `/dashboard` | Planned language teaching, marketing, forex lessons, videos, movies, games, airtime and reversals |
-| `/admin`, `/admin/users`, `/admin/resources`, `/admin/announcements`, `/admin/settings`, `/admin/audit`, `/admin/payments` | System administration with user/content CRUD, settings, audit and payment review; browser-local demo and protected live APIs |
+| `/admin`, `/admin/users`, `/admin/resources`, `/admin/announcements`, `/admin/settings`, `/admin/investments`, `/admin/audit`, `/admin/payments`, `/admin/deposits` | System administration with user/content CRUD, settings, audit, payment and manual deposit review; browser-local demo and protected live APIs |
 | `/dashboard/courses`, `/dashboard/articles`, `/dashboard/ebooks`, `/dashboard/announcements` | Published admin content and country audiences |
 | Other routes | Not-found view |
 
