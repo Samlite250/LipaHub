@@ -1,6 +1,6 @@
 # Live deployment status — 12 November 2026
 
-Production: https://lipahub1.vercel.app
+Canonical production domain: https://www.lipahub1.com. Earlier production URL used by the checks below: https://lipahub1.vercel.app
 
 ## Installable PWA and wallet welcome — 12 November 2026
 
@@ -44,7 +44,7 @@ Vercel's diagnostic `curl` command unexpectedly created one automation bypass se
 
 Vercel project: `samlite250s-projects/lipahub`. Frontend and API deploy together from the repository root. The original live deployment was made directly from this checkout. GitHub synchronization and a fresh production deployment were requested on 11 November 2026.
 
-Planned custom domain: `lipahub1.com`, with `www.lipahub1.com` for the website. The owner will purchase it later; ownership, DNS and hosting are not configured. The existing Vercel URL remains the active site. See [production email setup](PRODUCTION_EMAIL.md) for the proposed sending subdomain.
+Historical note: the planned custom domain at that time was `lipahub1.com`, with `www.lipahub1.com` for the website. The current canonical production domain is `https://www.lipahub1.com`. See [production email setup](PRODUCTION_EMAIL.md) for the proposed sending subdomain.
 
 ## GitHub and Vercel refresh
 

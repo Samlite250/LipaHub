@@ -45,7 +45,7 @@ export function AboutPage() {
       <li><CheckCircle2 size={16} /> No guaranteed jobs, salaries or online earnings.</li>
       <li><CheckCircle2 size={16} /> No guaranteed investment or trading returns.</li>
       <li><CheckCircle2 size={16} /> Crypto robotic trading is an educational simulation, not live trading.</li>
-      <li><CheckCircle2 size={16} /> Payments and withdrawals remain unavailable until the required providers and reviews are complete.</li>
+      <li><CheckCircle2 size={16} /> Deposits, vouchers and withdrawals remain unavailable; payment proof review is manual where instructions are published.</li>
     </ul>
     <h2>Business and partnerships</h2>
     <p>Organizations interested in learning content, community programmes or future collaboration can read the <Link className="text-link" to="/business">LipaHub Business overview</Link>. Partnerships are not yet open.</p>
@@ -80,7 +80,7 @@ export function GlobalPage() {
     <h2>LipaHub Business worldwide</h2>
     <p>Organizations in East Africa and across the world can read the <Link className="text-link" to="/business">LipaHub Business overview</Link> to understand the intended direction for learning, content and community partnerships.</p>
     <h2>Important limits</h2>
-    <p>LipaHub does not guarantee jobs, income, investment returns or visa outcomes. Trading is an educational simulation. Payments and withdrawals are not live yet and will remain unavailable until the required providers and reviews are complete.</p>
+    <p>LipaHub does not guarantee jobs, income, investment returns or visa outcomes. Trading is an educational simulation. Deposits, vouchers and withdrawals are not enabled yet; payment proof submissions are reviewed manually where instructions are published.</p>
     <p><Globe2 size={16} /> Built in East Africa. Open worldwide.</p>
   </GuidePage>
 }

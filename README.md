@@ -1,12 +1,12 @@
 # LipaHub
 
-Review site URL: **https://lipahub1.vercel.app**. The owner renamed the Vercel URL on 11 November 2026. See [deployment checks and remaining client-launch blockers](docs/LIVE_DEPLOYMENT_STATUS.md) for the current cloud state; older local milestones below describe the earlier setup.
+Canonical production domain: **https://www.lipahub1.com**. The earlier Vercel review URL was **https://lipahub1.vercel.app**. See [deployment checks and remaining client-launch blockers](docs/LIVE_DEPLOYMENT_STATUS.md) for the recorded cloud state; older local milestones below describe the earlier setup.
 
 The earlier local audit and backend milestone is documented in [SYSTEM_AUDIT.md](docs/SYSTEM_AUDIT.md). See [BACKEND.md](docs/BACKEND.md) for the API and readiness checks, and [LIVE_DEPLOYMENT_STATUS.md](docs/LIVE_DEPLOYMENT_STATUS.md) for completed live integration checks and remaining launch work. `npm run check` runs the complete local quality checks.
 
 ## Moving to real accounts
 
-The website is also available as an installable PWA at [lipahub1.vercel.app/install](https://lipahub1.vercel.app/install), using the same account, pages and live content. The wallet welcome banner's **CLICK HERE** button opens the browser install prompt or device-specific installation steps. See [app installation and offline behavior](docs/PWA.md).
+The website is also available as an installable PWA at [www.lipahub1.com/install](https://www.lipahub1.com/install), using the same account, pages and live content. The wallet welcome banner's **CLICK HERE** button opens the browser install prompt or device-specific installation steps. See [app installation and offline behavior](docs/PWA.md).
 
 Invited registration shows the inviter's saved username above the fields in English or Kinyarwanda, following the supplied form reference. Primary links use usernames, such as `/register?ref=Cynthia`; Alternative links use short opaque username hashes at `/i/<code>` and resolve to the same registration page. Old `/?ref=Cynthia` links now open registration directly. Previously shared account-ID links remain supported. Existing databases require migrations `009_invitation_usernames.sql` and `010_short_invitation_codes.sql` before deploying this update. Invite context survives navigation and is included in signup profile metadata; referral rewards remain disabled. See [invitation behavior and limits](docs/INVITATIONS.md).
 
@@ -153,7 +153,7 @@ Screenshots are written to a fresh dated directory under `artifacts/screenshots/
 
 For the requested combined Vercel deployment, use the repository root (`.`), the root `vercel.json`, and [VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Both frontend and API run on the same Vercel domain. The older frontend-only configuration is an alternative, not the setting for this deployment.
 
-The review site is deployed at **https://lipahub1.vercel.app** with frontend and API hosted together from the repository root. `npm run build` creates frontend output in `frontend/dist/` and API output in `Backend/dist/`. The `frontend/vercel.json` configuration is only for the alternative frontend-only deployment with a separately hosted API. No custom domain is recorded. No secrets belong in `VITE_*` variables.
+The canonical production domain is **https://www.lipahub1.com**; the earlier combined Vercel review site was **https://lipahub1.vercel.app**. Frontend and API are hosted together from the repository root. `npm run build` creates frontend output in `frontend/dist/` and API output in `Backend/dist/`. The `frontend/vercel.json` configuration is only for the alternative frontend-only deployment with a separately hosted API. Redirect `https://lipahub1.com` to the www canonical origin in hosting settings. No secrets belong in `VITE_*` variables.
 
 Final privacy/terms, production password recovery email, final operational verification of the supplied database policies and live financial verification/activation integrations remain future work. No earnings, business partners, users or market performance are claimed by this preview.
 

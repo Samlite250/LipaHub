@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
-const siteUrl = (import.meta.env.VITE_SITE_URL || 'https://lipahub1.vercel.app').replace(/\/+$/, '')
+const siteUrl = (import.meta.env.VITE_SITE_URL || 'https://www.lipahub1.com').replace(/\/+$/, '')
 const defaultImage = `${siteUrl}/og-image.png`
 
 type SeoEntry = {
   title: string
   description: string
   path: string
+  type?: 'website' | 'article'
   noindex?: boolean
   jsonLd?: Record<string, unknown>
 }
@@ -40,7 +41,8 @@ const pages: Record<string, SeoEntry> = {
     title: 'Online Work Worldwide | Akazikeza & Digital Skills | LipaHub',
     description: 'A practical global guide to online work, digital skills, Akazikeza searches, remote jobs and earn-online opportunities, with clear warnings about income promises.',
     path: '/online-work',
-    jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: 'Online work and digital skills worldwide', description: 'Practical guidance for evaluating online work, Akazikeza searches and digital-skills opportunities worldwide.', url: `${siteUrl}/online-work`, author: { '@id': `${siteUrl}/#organization` }, publisher: { '@id': `${siteUrl}/#organization` }, inLanguage: 'en' },
+    type: 'article',
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: 'Online work and digital skills worldwide', description: 'Practical guidance for evaluating online work, Akazikeza searches and digital-skills opportunities worldwide.', url: `${siteUrl}/online-work`, isPartOf: { '@id': `${siteUrl}/#website` }, author: { '@id': `${siteUrl}/#organization` }, publisher: { '@id': `${siteUrl}/#organization` }, inLanguage: 'en' },
   },
   '/business': {
     title: 'LipaHub Business | Global Learning & Community Partnerships',
@@ -162,13 +164,19 @@ export function SeoManager() {
     document.title = entry.title
     setMeta('name', 'description', entry.description)
     setMeta('name', 'robots', entry.noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1')
+    setMeta('property', 'og:type', entry.type ?? 'website')
+    setMeta('property', 'og:site_name', 'LipaHub')
+    setMeta('property', 'og:locale', 'en_US')
     setMeta('property', 'og:title', entry.title)
     setMeta('property', 'og:description', entry.description)
     setMeta('property', 'og:url', canonical)
     setMeta('property', 'og:image', defaultImage)
+    setMeta('property', 'og:image:alt', 'LipaHub — learn, connect and explore worldwide')
+    setMeta('name', 'twitter:card', 'summary_large_image')
     setMeta('name', 'twitter:title', entry.title)
     setMeta('name', 'twitter:description', entry.description)
     setMeta('name', 'twitter:image', defaultImage)
+    setMeta('name', 'twitter:image:alt', 'LipaHub — learn, connect and explore worldwide')
     setCanonical(canonical)
     setPageJsonLd(entry.jsonLd)
   }, [pathname])

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const site = 'https://lipahub1.vercel.app'
+const site = 'https://www.lipahub1.com'
 const publicPages = [
   ['/', 'LipaHub | Online Work, Digital Skills & Earn Online Worldwide'],
   ['/about', 'About LipaHub | Global Learning Hub Built in East Africa'],
@@ -20,9 +20,12 @@ test('public SEO pages expose unique metadata, canonicals and crawlable content'
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${site}${path}`)
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${site}${path}`)
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', `${site}/og-image.png`)
+    await expect(page.locator('meta[property="og:type"]')).toHaveCount(1)
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} overflows`).toBeTruthy()
   }
   await page.goto('/online-work')
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
   await expect(page.locator('script#lipahub-page-jsonld')).toHaveCount(1)
   expect(await page.locator('script#lipahub-page-jsonld').textContent()).toContain('"@type":"Article"')
 })
@@ -124,13 +127,15 @@ test('robots.txt, sitemap.xml and social image are published', async ({ request 
   const robots = await request.get('/robots.txt')
   expect(robots.ok()).toBeTruthy()
   const robotsText = await robots.text()
-  expect(robotsText).toContain('Sitemap: https://lipahub1.vercel.app/sitemap.xml')
+  expect(robotsText).toContain(`Sitemap: ${site}/sitemap.xml`)
   for (const path of ['/dashboard', '/admin', '/login', '/register', '/i/']) expect(robotsText).toContain(`Disallow: ${path}`)
 
   const sitemap = await request.get('/sitemap.xml')
   expect(sitemap.ok()).toBeTruthy()
   const sitemapText = await sitemap.text()
-  for (const path of ['/', '/about', '/global', '/east-africa', '/online-work', '/business']) expect(sitemapText).toContain(`<loc>${site}${path}</loc>`)
+  for (const path of ['/', '/about', '/global', '/east-africa', '/online-work', '/business', '/install', '/terms', '/privacy']) expect(sitemapText).toContain(`<loc>${site}${path}</loc>`)
+  expect(robotsText).not.toContain('lipahub1.vercel.app')
+  expect(sitemapText).not.toContain('lipahub1.vercel.app')
 
   const image = await request.get('/og-image.png')
   expect(image.ok()).toBeTruthy()

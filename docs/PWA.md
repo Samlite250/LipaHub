@@ -1,6 +1,6 @@
 # LipaHub installable app
 
-The LipaHub PWA uses the same website, authentication, member/admin pages and API as the browser site. Its install URL is https://lipahub1.vercel.app/install. Launching the installed app opens `/dashboard`; signed-out members reach sign-in through the existing route guard. It does not duplicate account data or introduce separate balances.
+The LipaHub PWA uses the same website, authentication, member/admin pages and API as the browser site. Its canonical install URL is https://www.lipahub1.com/install. Launching the installed app opens `/dashboard`; signed-out members reach sign-in through the existing route guard. It does not duplicate account data or introduce separate balances.
 
 The gradient wallet header includes the LipaHub welcome line and an underlined **CLICK HERE** install button, translated to **KANDA HANO** in Kinyarwanda. The member's greeting uses their own account name. Both Rwanda and robot dashboards include the button. Public visitors can also open **Get the app** on the home page.
 

@@ -8,7 +8,7 @@ import { seoPlugin } from './vite-seo'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), '')
   const settings = publicSupabase({ ...env, ...process.env })
-  const siteUrl = (env.VITE_SITE_URL || process.env.VITE_SITE_URL || 'https://lipahub1.vercel.app').trim().replace(/\/+$/, '')
+  const siteUrl = (env.VITE_SITE_URL || process.env.VITE_SITE_URL || 'https://www.lipahub1.com').trim().replace(/\/+$/, '')
   return {
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(settings.url),

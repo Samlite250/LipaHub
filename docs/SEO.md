@@ -2,10 +2,10 @@
 
 ## Canonical domain
 
-The build defaults to `https://lipahub1.vercel.app`. Set `VITE_SITE_URL` to the live production origin before building:
+The build defaults to `https://www.lipahub1.com`. The root domain `https://lipahub1.com` should redirect to the www canonical origin. Set `VITE_SITE_URL` only when the canonical domain changes:
 
 ```powershell
-$env:VITE_SITE_URL = "https://lipahub1.com"
+$env:VITE_SITE_URL = "https://www.lipahub1.com"
 npm run build
 ```
 
@@ -30,7 +30,7 @@ Do not promise jobs, guaranteed income, investment returns or payment coverage t
 ## Implemented
 
 - Unique titles, descriptions, canonical links, Open Graph and Twitter metadata for public routes.
-- Public content routes: `/about`, `/global`, `/east-africa`, `/online-work`, `/business`.
+- Public content routes: `/about`, `/global`, `/east-africa`, `/online-work`, `/business`, `/install`, `/terms`, `/privacy`.
 - JSON-LD for the organization, website, web application, FAQ and public guide pages.
 - Generated `robots.txt` and `sitemap.xml` from `frontend/vite-seo.ts`.
 - `noindex,nofollow` and `X-Robots-Tag` protection for auth, member, admin, invitation and API routes.
@@ -40,9 +40,9 @@ Do not promise jobs, guaranteed income, investment returns or payment coverage t
 ## Search engines
 
 1. Deploy the production build and confirm `/robots.txt`, `/sitemap.xml` and `/og-image.png` return 200.
-2. Add the production domain as a property in Google Search Console and Bing Webmaster Tools.
+2. Add `https://www.lipahub1.com` as a property in Google Search Console and Bing Webmaster Tools.
 3. Verify ownership with DNS or the provided HTML verification method.
-4. Submit `https://<domain>/sitemap.xml`.
+4. Submit `https://www.lipahub1.com/sitemap.xml`.
 5. Use URL Inspection in Search Console after deploying new pages.
 6. Monitor indexing, queries, Core Web Vitals and mobile usability.
 
