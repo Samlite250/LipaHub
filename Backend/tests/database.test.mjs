@@ -146,7 +146,7 @@ test('signup captures referral levels and counts only approved country-specific 
 test('all migrations apply and every application table enables RLS', async () => {
   const { rows } = await db.query(`select relname,relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relkind='r'`)
-  assert.equal(rows.length, 23)
+  assert.equal(rows.length, 22)
   assert.ok(rows.every(row => row.relrowsecurity), JSON.stringify(rows))
   const bucket = (await db.query(`select * from storage.buckets where id='robot-payment-proofs'`)).rows[0]
   assert.equal(bucket.public, false)
@@ -158,7 +158,7 @@ test('all migrations apply and every application table enables RLS', async () =>
   assert.equal((await db.query(`select has_table_privilege('authenticated','public.member_referrals','select') allowed`)).rows[0].allowed, false)
   assert.equal((await db.query(`select has_table_privilege('service_role','public.member_referrals','select') allowed`)).rows[0].allowed, true)
   await role('service_role')
-  assert.equal((await db.query('select public.backend_schema_revision() revision')).rows[0].revision, 10)
+  assert.equal((await db.query('select public.backend_schema_revision() revision')).rows[0].revision, 11)
 })
 
 test('browser roles cannot execute server-only RPCs or edit balance/support tables', async () => {
@@ -471,8 +471,8 @@ function depositPayload(id, amountMinor = 25000, patch = {}) {
     ...patch,
   }
 }
-async function saveDepositInstructions() {
-  await db.query(`select * from public.save_deposit_instructions($1,$2::jsonb,$3,$4)`, ['Rwanda', JSON.stringify(depositMethods()), 0, admin])
+async function saveDepositPaymentInstructions() {
+  await db.query(`select * from public.save_robot_payment_instructions($1,$2::jsonb,$3,$4)`, ['Rwanda', JSON.stringify(depositMethods()), 0, admin])
 }
 async function depositWallet() {
   return (await db.query(`select * from public.system_balance_accounts where user_id=$1 and country='Rwanda'`, [member])).rows[0]
@@ -480,7 +480,7 @@ async function depositWallet() {
 
 test('deposit instructions and approval credit the wallet once and conserve clearing', async () => {
   await role('service_role')
-  await saveDepositInstructions()
+  await saveDepositPaymentInstructions()
   const submit = `select public.submit_deposit_request($1,$2::jsonb) item`
   const payload = depositPayload(depositA)
   const saved = (await db.query(submit, [member, JSON.stringify(payload)])).rows[0].item
@@ -510,9 +510,8 @@ test('deposit instructions and approval credit the wallet once and conserve clea
 
 test('deposit reviews reject invalid actors, stale versions, missing proof and instruction conflicts', async () => {
   await role('service_role')
-  await saveDepositInstructions()
-  await rejected(`select public.save_deposit_instructions('Rwanda',$1::jsonb,0,$2)`, [JSON.stringify(depositMethods()), admin], '40001')
-  await rejected(`select public.save_deposit_instructions('Rwanda',$1::jsonb,0,$2)`, [JSON.stringify([{ id: 'mtn', enabled: true }]), admin], '22023')
+  await saveDepositPaymentInstructions()
+  await rejected(`select public.save_robot_payment_instructions('Rwanda',$1::jsonb,0,$2)`, [JSON.stringify(depositMethods()), admin], '40001')
   await db.query(`select public.submit_deposit_request($1,$2::jsonb)`, [member, JSON.stringify(depositPayload(depositB))])
   await rejected(`select public.review_deposit_request($1,'verified','Payment matched',$2,1)`, [depositB, member], '42501')
   await rejected(`select public.review_deposit_request($1,'verified','Payment matched',$2,1)`, [depositB, banned], '42501')
@@ -532,11 +531,9 @@ test('deposit reviews reject invalid actors, stale versions, missing proof and i
 
 test('browser roles cannot call deposit RPCs or read deposit tables', async () => {
   await role('anon')
-  await rejected(`select public.save_deposit_instructions('Rwanda',$1::jsonb,0,$2)`, [JSON.stringify(depositMethods()), admin], '42501')
   await rejected(`select public.submit_deposit_request($1,$2::jsonb)`, [member, JSON.stringify(depositPayload(depositA))], '42501')
   await rejected(`select public.review_deposit_request($1,'verified','Payment matched',$2,1)`, [depositA, admin], '42501')
   await role('authenticated')
-  await rejected(`select * from public.deposit_instructions`, [], '42501')
   await rejected(`select * from public.deposit_requests`, [], '42501')
   await rejected(`select * from public.deposit_proofs`, [], '42501')
   await rejected(`select * from public.deposit_audit`, [], '42501')

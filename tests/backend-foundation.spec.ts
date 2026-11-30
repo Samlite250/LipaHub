@@ -14,7 +14,7 @@ const auth = { auth: { getUser: async (token: string) => {
   if (token === 'offline-token') throw new Error('Upstream internal credentials must not be returned')
   return { data: { user: token === 'member-token' ? member : token === 'staff-token' ? staff : token === 'banned-token' ? { ...staff, banned_until: '2099-01-01' } : null }, error: null }
 } } } as unknown as SupabaseClient
-function storage(failedTable = '', publicBucket = false, revision = 10) {
+function storage(failedTable = '', publicBucket = false, revision = 11) {
   let instructionReads = 0
   const service = {
     from: (table: string) => ({ select: (_fields: string, options?: { head: boolean }) => ({ limit: async () => {

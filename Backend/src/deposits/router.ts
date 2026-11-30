@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import express from 'express'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { authenticate, apiError, requireAdmin, requireStorage } from '../auth.js'
-import { countries, country, InputError } from '../payments/validation.js'
-import { depositDefaultMethods, depositInstructions, depositRequestInput, depositReviewInput } from './validation.js'
+import { countries, country, defaultMethods, InputError } from '../payments/validation.js'
+import { depositRequestInput, depositReviewInput } from './validation.js'
 
 const bucket = 'deposit-proofs'
 type Row = Record<string, unknown>
@@ -37,27 +37,19 @@ export function depositRouter(auth: SupabaseClient | null, service?: SupabaseCli
     return user.app_metadata.role === 'admin' ? value : value.filter(method => method.enabled === true)
   }
   router.get('/instructions', async (_req, res) => {
-    const { data, error } = await db!.from('deposit_instructions').select('*').limit(countries.length)
+    const { data, error } = await db!.from('robot_payment_instructions').select('*').limit(countries.length)
     databaseError(error)
     const saved = new Map((data || []).map(row => [row.country, row]))
     res.json(countries.map(region => {
       const row = saved.get(region)
-      return { country: region, version: row?.version || 0, methods: visibleMethods((row?.methods || depositDefaultMethods(region)) as Row[], res.locals.user as User), updatedAt: row?.updated_at || null, depositRequestsEnabled: enabled }
+      return { country: region, version: row?.version || 0, methods: visibleMethods((row?.methods || defaultMethods(region)) as Row[], res.locals.user as User), updatedAt: row?.updated_at || null, depositRequestsEnabled: enabled }
     }))
   })
   router.get('/instructions/:country', async (req, res) => {
     const region = country(req.params.country)
-    const { data, error } = await db!.from('deposit_instructions').select('*').eq('country', region).maybeSingle()
+    const { data, error } = await db!.from('robot_payment_instructions').select('*').eq('country', region).maybeSingle()
     databaseError(error)
-    res.json({ country: region, version: data?.version || 0, methods: visibleMethods((data?.methods || depositDefaultMethods(region)) as Row[], res.locals.user as User), updatedAt: data?.updated_at || null, depositRequestsEnabled: enabled })
-  })
-  router.put('/admin/instructions/:country', requireAdmin, express.json({ limit: '16kb' }), async (req, res) => {
-    const region = country(req.params.country)
-    const value = depositInstructions(req.body || {}, region)
-    const { data, error } = await db!.rpc('save_deposit_instructions', { p_country: region, p_methods: value.methods, p_expected_version: value.version, p_actor: (res.locals.user as User).id })
-    databaseError(error)
-    const row = Array.isArray(data) ? data[0] : data
-    res.json({ country: region, version: row.version, methods: row.methods, updatedAt: row.updated_at, depositRequestsEnabled: enabled })
+    res.json({ country: region, version: data?.version || 0, methods: visibleMethods((data?.methods || defaultMethods(region)) as Row[], res.locals.user as User), updatedAt: data?.updated_at || null, depositRequestsEnabled: enabled })
   })
   router.get('/requests', async (_req, res) => {
     const { data, error } = await db!.from('deposit_requests').select('*, deposit_proofs(*)').eq('user_id', (res.locals.user as User).id).order('created_at', { ascending: false }).limit(200)
@@ -70,10 +62,10 @@ export function depositRouter(auth: SupabaseClient | null, service?: SupabaseCli
   router.post('/requests', (_req, res, next) => { if (!enabled) { res.status(503).json({ error: 'Live deposit requests are disabled' }); return } next() }, express.json({ limit: '4300kb' }), async (req, res) => {
     const input = depositRequestInput(req.body || {})
     const user = res.locals.user as User
-    const { data: config, error: configError } = await db!.from('deposit_instructions').select('*').eq('country', input.country).maybeSingle()
+    const { data: config, error: configError } = await db!.from('robot_payment_instructions').select('*').eq('country', input.country).maybeSingle()
     databaseError(configError)
     const method = (config?.methods as Row[] | undefined)?.find(method => method.id === input.methodId && method.enabled === true)
-    if (!config || !method || config.version !== input.instructionVersion) fail('Deposit instructions changed or are unavailable. Reopen the deposit page before submitting.', 409)
+    if (!config || !method || config.version !== input.instructionVersion) fail('Payment instructions changed or are unavailable. Reopen the deposit page before submitting.', 409)
     const id = randomUUID(); const uploaded: string[] = []
     let submissionStarted = false; let rollbackConfirmed = false
     try {

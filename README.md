@@ -123,7 +123,7 @@ Real account balances are read from the authenticated balance API, start at zero
 | `/dashboard/trading` | Deterministic educational simulation with virtual units, two exposure options and reset |
 | `/dashboard/robots` | Country-specific 33-plan catalogue, payment instructions and proof submission; Rwanda redirects to its original dashboard |
 | `/dashboard/chat` | Local composer preview, no live delivery or rewards |
-| `/dashboard/deposit`, `/dashboard/voucher`, `/dashboard/voucher/history` | Manual deposit proof submission and history with published instructions; voucher PIN/history interface remains preview-only |
+| `/dashboard/deposit`, `/dashboard/voucher`, `/dashboard/voucher/history` | Manual deposit proof submission and history using each country’s published payment instructions; voucher PIN/history interface remains preview-only |
 | `/dashboard/withdraw`, `/dashboard/withdraw/:source` | Withdrawal source navigation, balance availability and payout/history screens |
 | `/dashboard/referrals`, `/dashboard/referrals/:level`, `/dashboard/referrals/:level/:status` | Team levels, status filters and pending referral-data state |
 | `/dashboard/language-teaching`, `/dashboard/foreigners` | Kinyarwanda writing practice and conversation matching interface; no live matching or rewards |

@@ -1,8 +1,8 @@
 import { platformApi } from './platform'
-import { countries, type Country } from '../domain/countries'
+import type { Country } from '../domain/countries'
 import { validateProofImages } from '../domain/payments'
-import { validateDepositInstructions, type DepositAccess, type DepositInstructions, type DepositRequest, type DepositStatus, type SubmitDeposit } from '../domain/deposits'
-import { demoDepositInstructions, demoDepositRequests, reviewDemoDeposit, saveDemoDepositInstructions, submitDemoDeposit } from './demo-deposits'
+import { type DepositAccess, type DepositInstructions, type DepositRequest, type DepositStatus, type SubmitDeposit } from '../domain/deposits'
+import { demoDepositInstructions, demoDepositRequests, reviewDemoDeposit, submitDemoDeposit } from './demo-deposits'
 
 async function api<T>(access: DepositAccess, path: string, init: RequestInit = {}): Promise<T> {
   if (!('accessToken' in access)) throw new Error('A real signed-in account is required.')
@@ -10,14 +10,6 @@ async function api<T>(access: DepositAccess, path: string, init: RequestInit = {
 }
 export function loadDepositInstructions(access: DepositAccess, country: Country) {
   return 'demoId' in access ? demoDepositInstructions(country) : api<DepositInstructions>(access, `/instructions/${encodeURIComponent(country)}`)
-}
-export function loadAllDepositInstructions(access: DepositAccess) {
-  return 'demoId' in access ? Promise.all(countries.map(country => demoDepositInstructions(country))) : api<DepositInstructions[]>(access, '/instructions')
-}
-export function saveDepositInstructions(access: DepositAccess, value: DepositInstructions) {
-  const error = validateDepositInstructions(value)
-  if (error) return Promise.reject(new Error(error))
-  return 'demoId' in access ? saveDemoDepositInstructions(value) : api<DepositInstructions>(access, `/admin/instructions/${encodeURIComponent(value.country)}`, { method: 'PUT', body: JSON.stringify(value) })
 }
 export function loadDepositRequests(access: DepositAccess, admin = false): Promise<DepositRequest[]> {
   return 'demoId' in access ? demoDepositRequests(admin ? undefined : access.demoId) : api(access, admin ? '/admin/requests' : '/requests')

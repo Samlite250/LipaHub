@@ -80,7 +80,7 @@ function tabDescription(tab: AdminTab) {
   if (tab === 'overview') return 'Monitor payment reviews, payouts and member support in one place.'
   if (tab === 'instructions') return 'Publish the exact payment steps members should follow.'
   if (tab === 'proofs') return 'Inspect payment evidence and keep the review queue moving.'
-  if (tab === 'deposits') return 'Publish deposit recipients and credit verified member deposits.'
+  if (tab === 'deposits') return 'Review deposits against the payment methods published for each country.'
   if (tab === 'withdrawals') return 'Approve, reject and settle withdrawal requests with a complete audit trail.'
   if (tab === 'content') return 'Publish learning resources and member announcements.'
   if (tab === 'users') return 'Manage accounts, access and member balances.'

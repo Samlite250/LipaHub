@@ -1,25 +1,15 @@
 import { parseWalletAmount, storedDemoBaseline, walletCurrency, type AccountBalance, type BalanceEntry } from '../domain/balances'
 import type { Country } from '../domain/countries'
-import { defaultDepositInstructions, validateDepositInstructions, type DepositInstructions, type DepositRequest, type DepositStatus, type SubmitDeposit } from '../domain/deposits'
-import { validateProofImages } from '../domain/payments'
+import type { DepositInstructions, DepositRequest, DepositStatus, SubmitDeposit } from '../domain/deposits'
+import { defaultInstructions, validateProofImages, type PaymentInstructions } from '../domain/payments'
 import { idbComplete, idbResult as result, openDemoDatabase } from './demo-database'
 
 export async function demoDepositInstructions(country: Country): Promise<DepositInstructions> {
   const db = await openDemoDatabase()
-  try { return await result<DepositInstructions | undefined>(db.transaction('depositInstructions').objectStore('depositInstructions').get(country)) || { ...defaultDepositInstructions(country), depositRequestsEnabled: true } } finally { db.close() }
-}
-
-export async function saveDemoDepositInstructions(value: DepositInstructions): Promise<DepositInstructions> {
-  const error = validateDepositInstructions(value)
-  if (error) throw new Error(error)
-  const db = await openDemoDatabase()
   try {
-    const tx = db.transaction('depositInstructions', 'readwrite'); const done = idbComplete(tx)
-    const store = tx.objectStore('depositInstructions')
-    const current = await result<DepositInstructions | undefined>(store.get(value.country))
-    if ((current?.version || 0) !== value.version) { tx.abort(); await done.catch(() => {}); throw new Error('Instructions changed. Reload them before saving.') }
-    const next = { ...value, version: value.version + 1, updatedAt: new Date().toISOString(), depositRequestsEnabled: true }
-    store.put(next); await done; return next
+    const config = await result<PaymentInstructions | undefined>(db.transaction('instructions').objectStore('instructions').get(country))
+      || { ...defaultInstructions(country), intakeEnabled: true }
+    return { ...config, depositRequestsEnabled: true }
   } finally { db.close() }
 }
 
@@ -34,10 +24,10 @@ export async function submitDemoDeposit(userId: string, input: SubmitDeposit): P
   if (amountMinor < 1) throw new Error('Enter a deposit amount greater than zero.')
   const db = await openDemoDatabase()
   try {
-    const tx = db.transaction(['depositInstructions', 'depositRequests'], 'readwrite'); const done = idbComplete(tx)
-    const instructions = await result<DepositInstructions | undefined>(tx.objectStore('depositInstructions').get(input.country))
+    const tx = db.transaction(['instructions', 'depositRequests'], 'readwrite'); const done = idbComplete(tx)
+    const instructions = await result<PaymentInstructions | undefined>(tx.objectStore('instructions').get(input.country))
     const method = instructions?.methods.find(item => item.id === input.methodId && item.enabled)
-    if (!instructions || !method || instructions.version !== input.instructionVersion) { tx.abort(); await done.catch(() => {}); throw new Error('Deposit instructions changed. Reopen this page before submitting.') }
+    if (!instructions || !method || instructions.version !== input.instructionVersion) { tx.abort(); await done.catch(() => {}); throw new Error('Payment instructions changed. Reopen this page before submitting.') }
     const row: DepositRequest = {
       id: crypto.randomUUID(), userId, country: input.country, currency: walletCurrency(input.country), amountMinor,
       status: 'pending_review', fullName: input.fullName.trim(), phone: input.phone.trim(),

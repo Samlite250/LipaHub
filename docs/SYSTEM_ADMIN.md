@@ -8,7 +8,7 @@ The admin console at `/admin` uses a dedicated, restrained operations design: a 
 | --- | --- |
 | `/admin` | Overview of payment reviews, live withdrawal and support queues, published markets and recent submissions |
 | `/admin/payments` | Country payment instructions and proof submissions as sub-tabs |
-| `/admin/deposits` | Country deposit instructions and manual deposit review queue with one-time balance crediting |
+| `/admin/deposits` | Published country payment methods and manual deposit review queue with one-time balance crediting |
 | `/admin/withdrawals` | Live-only review, approval, rejection and paid settlement of withdrawal requests; demo shows an access notice |
 | `/admin/users` | Member directory: create, inspect, edit and delete accounts; edit profiles, access and country wallet balances with audited corrections |
 | `/admin/support` | Member support inbox when live administrator access is available |
@@ -17,7 +17,7 @@ The admin console at `/admin` uses a dedicated, restrained operations design: a 
 | `/admin/settings` | Read/update the member site name, support email/message and announcement visibility |
 | `/admin/audit` | Read and filter the latest 200 user, balance, content, payment and withdrawal operation records |
 
-Members have pages of 50. Member search and filters apply to the currently loaded page, as labelled. Live content lists return the latest 500 records. Available and bonus balances have a dedicated, audited adjustment editor in Members. Deposit instructions and manual review are managed at `/admin/deposits` behind `DEPOSIT_REQUESTS_ENABLED`; withdrawal intake remains behind `WITHDRAWAL_REQUESTS_ENABLED`, and payout execution is still manual. Provider deposit verification and trading remain separate operations. See ACCOUNT_BALANCES.md for currency, concurrency, retry and ledger behavior.
+Members have pages of 50. Member search and filters apply to the currently loaded page, as labelled. Live content lists return the latest 500 records. Available and bonus balances have a dedicated, audited adjustment editor in Members. Deposit instructions are published for each country at `/admin/payments`, while `/admin/deposits` shows the active methods and manual review queue behind `DEPOSIT_REQUESTS_ENABLED`; withdrawal intake remains behind `WITHDRAWAL_REQUESTS_ENABLED`, and payout execution is still manual. Provider deposit verification and trading remain separate operations. See ACCOUNT_BALANCES.md for currency, concurrency, retry and ledger behavior.
 
 Published resources appear on `/dashboard/courses`, `/dashboard/articles` and `/dashboard/ebooks`. Notices appear on the dashboard and `/dashboard/announcements`, subject to the visibility setting. Support settings appear on `/dashboard/support`, and the site name appears in the member footer. Country audiences control presentation and are not a privacy or financial authorization boundary.
 

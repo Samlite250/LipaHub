@@ -9,7 +9,7 @@ export function readinessCheck(auth: SupabaseClient | null, db: SupabaseClient |
   async function inspect() {
     const checks = [{ name: 'authentication_configured', ready: !!auth }, { name: 'server_storage_configured', ready: !!db }]
     if (auth && db) {
-      const tables = ['system_settings', 'system_content', 'system_admin_audit', 'system_balance_accounts', 'system_balance_adjustments', 'support_tickets', 'support_messages', 'robot_payment_instructions', 'robot_activation_requests', 'robot_payment_proofs', 'robot_payment_audit', 'member_referrals', 'deposit_instructions', 'deposit_requests', 'deposit_proofs', 'deposit_audit']
+      const tables = ['system_settings', 'system_content', 'system_admin_audit', 'system_balance_accounts', 'system_balance_adjustments', 'support_tickets', 'support_messages', 'robot_payment_instructions', 'robot_activation_requests', 'robot_payment_proofs', 'robot_payment_audit', 'member_referrals', 'deposit_requests', 'deposit_proofs', 'deposit_audit']
       const tableChecks = tables.map(async table => {
         try { return { name: table, ready: !(await db.from(table).select('*', { head: true }).limit(1)).error } }
         catch { return { name: table, ready: false } }
@@ -25,8 +25,8 @@ export function readinessCheck(auth: SupabaseClient | null, db: SupabaseClient |
       const revisionCheck = (async () => {
         try {
           const { data, error } = await db.rpc('backend_schema_revision')
-          return { name: 'schema_revision_10', ready: !error && Number(data) === 10 }
-        } catch { return { name: 'schema_revision_10', ready: false } }
+          return { name: 'schema_revision_11', ready: !error && Number(data) === 11 }
+        } catch { return { name: 'schema_revision_11', ready: false } }
       })()
       const bucketCheck = (async () => {
         try {

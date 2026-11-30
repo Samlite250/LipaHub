@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowRight, Image, RefreshCw, Search, ShieldCheck, Wallet } from 'lucide-react'
 import { Modal } from '../components'
 import { CountryFlag } from '../CountryFlag'
 import { countries, type Country } from '../domain/countries'
 import { walletMoney } from '../domain/balances'
-import { depositStatusLabel, type DepositAccess, type DepositInstructions, type DepositRequest, type DepositStatus } from '../domain/deposits'
-import type { PaymentMethod } from '../domain/payments'
-import { depositImageUrl, loadAllDepositInstructions, loadDepositRequests, reviewDeposit, saveDepositInstructions } from '../lib/deposits'
+import { depositStatusLabel, type DepositAccess, type DepositRequest, type DepositStatus } from '../domain/deposits'
+import type { PaymentInstructions } from '../domain/payments'
+import { loadAllInstructions } from '../lib/payments'
+import { depositImageUrl, loadDepositRequests, reviewDeposit } from '../lib/deposits'
 import './Payments.css'
 import './Admin.css'
 
@@ -21,42 +23,25 @@ const statusFilters: { value: 'all' | DepositStatus; label: string }[] = [
 
 export function AdminDeposits({ access, revision, onChanged }: Props) {
   const [rows, setRows] = useState<DepositRequest[]>([])
-  const [markets, setMarkets] = useState<DepositInstructions[]>([])
+  const [markets, setMarkets] = useState<PaymentInstructions[]>([])
   const [country, setCountry] = useState<Country>('Rwanda')
   const [view, setView] = useState<'queue' | 'instructions'>('queue')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<'all' | DepositStatus>('all')
   const [image, setImage] = useState<{ row: DepositRequest; id: string } | null>(null)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [tick, setTick] = useState(0)
   const config = useMemo(() => markets.find(item => item.country === country) || null, [markets, country])
   useEffect(() => {
     let active = true
     setLoading(true); setError('')
-    Promise.all([loadDepositRequests(access, true), loadAllDepositInstructions(access)])
+    Promise.all([loadDepositRequests(access, true), loadAllInstructions(access)])
       .then(([requests, instructions]) => { if (active) { setRows(requests); setMarkets(instructions) } })
       .catch(err => { if (active) setError(err instanceof Error ? err.message : 'Unable to load deposits.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [access, revision, tick])
-  function editMethod(id: string, patch: Partial<PaymentMethod>) {
-    setNotice('')
-    setMarkets(previous => previous.map(item => item.country === country ? { ...item, methods: item.methods.map(method => method.id === id ? { ...method, ...patch } : method) } : item))
-  }
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!config) return
-    setSaving(true); setError(''); setNotice('')
-    try {
-      const saved = await saveDepositInstructions(access, config)
-      setMarkets(previous => previous.map(item => item.country === saved.country ? saved : item))
-      setNotice('Deposit instructions saved.')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to save deposit instructions.') }
-    finally { setSaving(false) }
-  }
   const counts = {
     pending_review: rows.filter(row => row.status === 'pending_review').length,
     under_review: rows.filter(row => row.status === 'under_review').length,
@@ -66,19 +51,13 @@ export function AdminDeposits({ access, revision, onChanged }: Props) {
   const attention = counts.pending_review + counts.under_review
   const filtered = rows.filter(row => (status === 'all' || row.status === status) && `${row.fullName} ${row.phone} ${row.id} ${row.transactionReference} ${row.paymentMethod.name}`.toLowerCase().includes(search.toLowerCase().trim()))
   return <div className="admin-deposits">
-    <div className="admin-subtabs" role="tablist" aria-label="Deposit administration"><button role="tab" aria-selected={view === 'queue'} onClick={() => setView('queue')}>Deposit requests{attention ? <b>{attention}</b> : null}</button><button role="tab" aria-selected={view === 'instructions'} onClick={() => setView('instructions')}>Deposit instructions</button></div>
+    <div className="admin-subtabs" role="tablist" aria-label="Deposit administration"><button role="tab" aria-selected={view === 'queue'} onClick={() => setView('queue')}>Deposit requests{attention ? <b>{attention}</b> : null}</button><button role="tab" aria-selected={view === 'instructions'} onClick={() => setView('instructions')}>Payment methods</button></div>
     {error && <p className="form-error" role="alert">{error}</p>}
-    {notice && <p className="form-success" role="status">{notice}</p>}
     {loading && <p className="admin-loading admin-padded" role="status">Loading deposit data…</p>}
-    {view === 'instructions' && config && <section className="panel admin-payment-editor"><div className="admin-editor-heading"><div><h2>Country deposit settings</h2><p>Publish the recipient details and steps members must follow.</p></div><Wallet size={23} /></div><label className="admin-country-field">Deposit country<select value={country} disabled={saving} onChange={event => { setCountry(event.target.value as Country); setNotice('') }}>{countries.map(item => <option key={item}>{item}</option>)}</select></label><form onSubmit={save}>
-      {config.methods.map(method => <section className="admin-method-editor" key={method.id}><div><h3>{method.name}</h3><label className="check-label"><input type="checkbox" checked={method.enabled} onChange={event => editMethod(method.id, { enabled: event.target.checked })} /><span>Publish {method.name}</span></label></div><div className="admin-method-fields">
-        <label>Recipient phone / code / wallet address<input value={method.recipient} onChange={event => editMethod(method.id, { recipient: event.target.value })} maxLength={200} required={method.enabled} /></label>
-        <label>Recipient name (if applicable)<input value={method.accountName} onChange={event => editMethod(method.id, { accountName: event.target.value })} maxLength={120} /></label>
-        {method.name === 'Crypto wallet' && <><label>Crypto asset<input value={method.asset} onChange={event => editMethod(method.id, { asset: event.target.value })} maxLength={40} required={method.enabled} /></label><label>Deposit network<input value={method.network} onChange={event => editMethod(method.id, { network: event.target.value })} maxLength={80} required={method.enabled} /></label></>}
-        <label>Deposit instructions<textarea value={method.instructions} onChange={event => editMethod(method.id, { instructions: event.target.value })} maxLength={4000} required={method.enabled} placeholder="Enter the exact steps, recipient details and reference format." /></label>
-      </div></section>)}
-      <div className="admin-save-bar"><p>Version {config.version}<span>{config.depositRequestsEnabled ? 'Deposit requests enabled.' : 'Deposit requests disabled on the server.'}</span></p><button className="button primary" disabled={saving || loading}>{saving ? 'Saving…' : 'Save deposit instructions'}</button></div>
-    </form></section>}
+    {view === 'instructions' && config && <section className="panel admin-payment-editor"><div className="admin-editor-heading"><div><h2>Country payment settings</h2><p>Deposits use the methods published for this country in Admin → Payments.</p></div><Wallet size={23} /></div><label className="admin-country-field">Payment country<select value={country} disabled={loading} onChange={event => setCountry(event.target.value as Country)}>{countries.map(item => <option key={item}>{item}</option>)}</select></label>
+      {config.methods.map(method => <section className="admin-method-editor" key={method.id}><div><h3>{method.name}</h3><span className={`admin-status-badge status-${method.enabled ? 'verified' : 'pending_review'}`}>{method.enabled ? 'Published' : 'Draft'}</span></div><dl className="admin-proof-details"><div className="admin-proof-field"><dt>Recipient</dt><dd>{method.recipient || 'Not provided'}</dd></div><div className="admin-proof-field"><dt>Payment instructions</dt><dd>{method.instructions || 'Not provided'}</dd></div>{Number(method.amountMinor) > 0 && <div className="admin-proof-field"><dt>Activation amount</dt><dd>{walletMoney(Number(method.amountMinor), 'RWF')}</dd></div>}</dl></section>)}
+      <div className="admin-save-bar"><p>Instruction version {config.version}<span>Changes are made in payment settings and apply to deposits immediately.</span></p><Link className="text-link" to="/admin/payments">Open payment instructions<ArrowRight size={14} /></Link></div>
+    </section>}
     {view === 'queue' && !loading && <>
       <section className="admin-proof-queue-summary" aria-label="Deposit queue summary"><article className="pending"><span>Pending review</span><strong>{counts.pending_review}</strong><small>Waiting for first review</small></article><article className="reviewing"><span>Under review</span><strong>{counts.under_review}</strong><small>Verification in progress</small></article><article className="approved"><span>Credited</span><strong>{counts.verified}</strong><small>Main balance updated</small></article><article className="rejected"><span>Rejected</span><strong>{counts.rejected}</strong><small>Not approved</small></article></section>
       <section className="panel admin-proof-queue"><div className="admin-proof-queue-header"><div><h2>Deposit review queue</h2><p>Match member receipts to the published recipient details.</p></div><span className="admin-proof-total">{filtered.length} {filtered.length === 1 ? 'request' : 'requests'}</span></div><div className="admin-queue-toolbar"><label className="admin-search"><Search size={17} /><span className="sr-only">Search deposits</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, phone, reference or method…" /></label><label><span className="sr-only">Filter by status</span><select aria-label="Filter deposits by status" value={status} onChange={event => setStatus(event.target.value as 'all' | DepositStatus)}>{statusFilters.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label><button className="button secondary small" onClick={() => setTick(value => value + 1)}><RefreshCw size={14} />Refresh</button></div><p className="admin-proof-policy"><ShieldCheck size={15} />Deposits are credited manually. Verify the payment against your own records before approval.</p></section>
