@@ -2,7 +2,7 @@ import type { Plugin } from 'vite'
 
 type SeoRoute = { path: string; priority: string; changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly' }
 
-const routes: SeoRoute[] = [
+export const seoRoutes: SeoRoute[] = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/about', priority: '0.8', changefreq: 'monthly' },
   { path: '/global', priority: '0.9', changefreq: 'monthly' },
@@ -24,7 +24,7 @@ function escapeXml(value: string) {
 
 function sitemap(siteUrl: string) {
   const lastmod = new Date().toISOString().slice(0, 10)
-  const urls = routes.map(route => {
+  const urls = seoRoutes.map(route => {
     const loc = route.path === '/' ? `${siteUrl}/` : `${siteUrl}${route.path}`
     return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${route.changefreq}</changefreq>\n    <priority>${route.priority}</priority>\n  </url>`
   }).join('\n')
@@ -44,6 +44,7 @@ const disallowPaths = [
 ]
 
 const searchAgents = ['OAI-SearchBot', 'ChatGPT-User']
+const configurableCrawlers = ['GPTBot']
 
 function robotGroup(userAgent: string) {
   return [`User-agent: ${userAgent}`, 'Allow: /', ...disallowPaths.map(path => `Disallow: ${path}`)]
@@ -53,6 +54,7 @@ function robots(siteUrl: string) {
   return [
     ...robotGroup('*'),
     '',
+    ...configurableCrawlers.flatMap(agent => [...robotGroup(agent), '']),
     ...searchAgents.flatMap(agent => [...robotGroup(agent), '']),
     `Sitemap: ${siteUrl}/sitemap.xml`,
     '',

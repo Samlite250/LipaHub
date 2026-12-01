@@ -49,9 +49,10 @@ export function Landing() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [countryMenuOpen, setCountryMenuOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [storedCountry, setStoredCountry] = useState<string | null>(null)
   const countryPickerRef = useRef<HTMLDivElement>(null)
   const countryFromUrl = new URLSearchParams(location.search).get('country')
-  const selectedCountry = normalizeCountry(countryFromUrl) || normalizeCountry(localStorage.getItem('lipahub-country')) || 'Rwanda'
+  const selectedCountry = normalizeCountry(countryFromUrl) || normalizeCountry(storedCountry) || 'Rwanda'
   const theme = countryThemes[selectedCountry] || countryThemes.International
   const countryStyle: CSSProperties & {
     '--landing-country-primary': string
@@ -82,10 +83,14 @@ export function Landing() {
     }
   }, [countryMenuOpen])
   useEffect(() => {
+    setStoredCountry(localStorage.getItem('lipahub-country'))
+  }, [])
+  useEffect(() => {
     if (countryFromUrl) localStorage.setItem('lipahub-country', selectedCountry)
   }, [countryFromUrl, selectedCountry])
   const selectCountry = (country: string, iso2: string) => {
     localStorage.setItem('lipahub-country', country)
+    setStoredCountry(country)
     const params = new URLSearchParams(location.search)
     if (iso2) params.set('country', iso2)
     else params.delete('country')

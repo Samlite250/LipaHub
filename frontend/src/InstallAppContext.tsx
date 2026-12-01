@@ -10,8 +10,9 @@ type InstallState = { prompt: InstallPrompt | null; installed: boolean; clearPro
 const Context = createContext<InstallState | null>(null)
 export function InstallAppProvider({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
-  const [installed, setInstalled] = useState(() => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
+  const [installed, setInstalled] = useState(false)
   useEffect(() => {
+    setInstalled(window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
     const available = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt) }
     const complete = () => { setInstalled(true); setPrompt(null) }
     window.addEventListener('beforeinstallprompt', available)

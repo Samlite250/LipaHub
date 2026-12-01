@@ -19,7 +19,7 @@ type ContextValue = {
 const Context = createContext<ContextValue | null>(null)
 
 function readDemo(): DemoProfile | null {
-  if (!demoEnabled) { sessionStorage.removeItem('lipahub-demo'); return null }
+  if (typeof window === 'undefined' || !demoEnabled) { if (typeof window !== 'undefined') sessionStorage.removeItem('lipahub-demo'); return null }
   try {
     const parsed = JSON.parse(sessionStorage.getItem('lipahub-demo') || 'null')
     return parsed && typeof parsed.name === 'string' && typeof parsed.country === 'string'
@@ -28,14 +28,18 @@ function readDemo(): DemoProfile | null {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(() => {
-    const stored = localStorage.getItem('lipahub-language')
-    return stored && stored in dictionary ? stored as Language : 'en'
-  })
-  const [dark, setDark] = useState(() => localStorage.getItem('lipahub-theme') === 'dark')
-  const [demo, setDemo] = useState<DemoProfile | null>(readDemo)
+  const [language, setLanguage] = useState<Language>('en')
+  const [dark, setDark] = useState(false)
+  const [demo, setDemo] = useState<DemoProfile | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(!!supabase)
+  useEffect(() => {
+    const stored = localStorage.getItem('lipahub-language')
+    if (stored && stored in dictionary) setLanguage(stored as Language)
+    setDark(localStorage.getItem('lipahub-theme') === 'dark')
+    const restored = readDemo()
+    if (restored) setDemo(restored)
+  }, [])
   useEffect(() => {
     const client = supabase
     if (!client) return

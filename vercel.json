@@ -31,75 +31,75 @@
     },
     {
       "source": "/about",
-      "destination": "/index.html"
+      "destination": "/about.html"
     },
     {
       "source": "/global",
-      "destination": "/index.html"
+      "destination": "/global.html"
     },
     {
       "source": "/east-africa",
-      "destination": "/index.html"
+      "destination": "/east-africa.html"
     },
     {
       "source": "/online-work",
-      "destination": "/index.html"
+      "destination": "/online-work.html"
     },
     {
       "source": "/business",
-      "destination": "/index.html"
+      "destination": "/business.html"
     },
     {
       "source": "/install",
-      "destination": "/index.html"
+      "destination": "/install.html"
     },
     {
       "source": "/terms",
-      "destination": "/index.html"
+      "destination": "/terms.html"
     },
     {
       "source": "/privacy",
-      "destination": "/index.html"
+      "destination": "/privacy.html"
     },
     {
       "source": "/activate-account",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/login",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/register",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/forgot-password",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/reset-password",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/dashboard",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/dashboard/:path*",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/admin/:path*",
-      "destination": "/index.html"
+      "destination": "/private.html"
     },
     {
       "source": "/i/:path*",
-      "destination": "/index.html"
+      "destination": "/private.html"
     }
   ],
   "headers": [
@@ -152,6 +152,15 @@
     },
     {
       "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.html",
       "headers": [
         {
           "key": "Cache-Control",

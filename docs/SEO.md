@@ -37,6 +37,20 @@ Do not promise jobs, guaranteed income, investment returns or payment coverage t
 - Exact-path SPA rewrites so unknown public URLs return 404, plus a redirect from `lipahub1.vercel.app` to the www canonical origin.
 - 1200x630 social image at `frontend/public/og-image.png`.
 - Internal links from the homepage navigation, global section and footer.
+- Build-time React SSR prerendering for every public route. `frontend/prerender.tsx` writes route-specific HTML files, then the client hydrates the existing markup with `hydrateRoot`.
+- Private and authenticated routes use a noindex `private.html` fallback with no canonical, no page JSON-LD and no prerendered member content.
+- BreadcrumbList JSON-LD on public subpages. Homepage FAQPage JSON-LD stays only on `/`.
+- Explicit `GPTBot` robots group, kept separate from `OAI-SearchBot` and `ChatGPT-User`.
+
+## Prerendering architecture
+
+`npm run build` runs TypeScript, Vite, then `npm run prerender --workspace frontend`. The prerender step loads the real application modules through Vite's SSR loader, renders each public route with `StaticRouter`, and injects route-specific title, description, robots, canonical, Open Graph, Twitter and JSON-LD tags into the Vite-generated HTML template. Public URLs are rewritten in `vercel.json` to those generated files, so crawlers receive correct metadata in the initial HTML without JavaScript. Unknown paths intentionally have no rewrite and return a real 404.
+
+The application keeps browser-only state out of the first render so prerendered markup can hydrate cleanly. Stored language, theme, country and demo state are restored after mount. Private routes are never prerendered; they share a neutral noindex fallback and receive their actual content from the client app.
+
+## International SEO
+
+The interface offers language controls, but there are no separate French or Kinyarwanda URL variants with unique published content. Do not add `hreflang` annotations or duplicate translated URLs until genuine language-specific pages exist. Current implementation declares English content with `<html lang="en">`, `og:locale="en_US"`, a `language` meta tag and `inLanguage` values in structured data. Organization and WebSite structured data declare the verified international scope without claiming unmanaged local services.
 
 ## Search engines
 
@@ -70,4 +84,4 @@ npm run build
 npx playwright test tests/seo.spec.ts
 ```
 
-Check the built `frontend/dist/robots.txt`, `frontend/dist/sitemap.xml` and canonical/JSON-LD tags in `frontend/dist/index.html`.
+Inspect every generated public HTML file in `frontend/dist/` for its own title, description, canonical URL, Open Graph tags, Twitter tags and JSON-LD. Also check `frontend/dist/robots.txt`, `frontend/dist/sitemap.xml` and `frontend/dist/private.html`. The Playwright SEO suite reads these generated files directly and asserts metadata uniqueness, canonical correctness, structured-data scope, sitemap consistency and private-route isolation.

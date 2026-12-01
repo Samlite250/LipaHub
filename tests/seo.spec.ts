@@ -1,6 +1,29 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { expect, test } from '@playwright/test'
+import { faqQuestions } from '../frontend/src/lib/faq'
 
 const site = 'https://www.lipahub1.com'
+const distPath = path.resolve(process.cwd(), 'frontend/dist')
+
+function decodeHtml(value: string) {
+  return value.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+}
+
+function firstMatch(value: string, expression: RegExp) {
+  return expression.exec(value)?.[1] ?? ''
+}
+
+async function rawHtml(route: string) {
+  const fileName = route === '/' ? 'index.html' : `${route.slice(1)}.html`
+  return readFile(path.join(distPath, fileName), 'utf8')
+}
+
+async function jsonLdBlocks(route: string) {
+  const html = await rawHtml(route)
+  return [...html.matchAll(/<script id="([^"]+)" type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => ({ id: match[1], data: JSON.parse(match[2]) }))
+}
+
 const publicPages = [
   ['/', 'LipaHub | Online Work, Digital Skills & Earn Online Worldwide'],
   ['/about', 'About LipaHub | Global Learning Hub Built in East Africa'],
@@ -51,19 +74,90 @@ test('FAQ structured data is homepage-only and matches the visible FAQ', async (
   expect((await page.locator('script[type="application/ld+json"]').allTextContents()).join(' ')).not.toContain('"FAQPage"')
 })
 
-test('raw root HTML metadata is within search limits', async ({ request }) => {
-  const html = await (await request.get('/')).text()
-  const description = html.match(/<meta name="description" content="([^"]*)" \/>/)?.[1] ?? ''
-  expect(description.length).toBeGreaterThan(40)
-  expect(description.length).toBeLessThanOrEqual(160)
+test('generated HTML exposes unique route-specific metadata before JavaScript', async () => {
+  const titles: string[] = []
+  const descriptions: string[] = []
+  const canonicals: string[] = []
+  for (const [pathName, title] of publicPages) {
+    const html = await rawHtml(pathName)
+    const description = decodeHtml(firstMatch(html, /<meta name="description" content="([^"]*)"/))
+    const canonical = firstMatch(html, /<link rel="canonical" href="([^"]*)"/)
+    expect(decodeHtml(firstMatch(html, /<title>([^<]*)<\/title>/))).toBe(title)
+    expect(description.length).toBeGreaterThan(40)
+    expect(description.length).toBeLessThanOrEqual(160)
+    expect(canonical).toBe(`${site}${pathName}`)
+    expect(decodeHtml(firstMatch(html, /<meta property="og:title" content="([^"]*)"/))).toBe(title)
+    expect(decodeHtml(firstMatch(html, /<meta name="twitter:title" content="([^"]*)"/))).toBe(title)
+    expect(html).toContain(`<meta property="og:url" content="${site}${pathName}" />`)
+    expect(html).toContain(`<meta property="og:image" content="${site}/og-image.png" />`)
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
+    expect(html).toContain('<div id="root"><')
+    titles.push(title)
+    descriptions.push(description)
+    canonicals.push(canonical)
+  }
+  expect(new Set(titles).size).toBe(titles.length)
+  expect(new Set(descriptions).size).toBe(descriptions.length)
+  expect(new Set(canonicals).size).toBe(canonicals.length)
 })
 
-test.fixme('raw HTML exposes route-specific SEO metadata before JavaScript', async ({ request }) => {
-  for (const [path, title] of publicPages) {
-    const html = await (await request.get(path)).text()
-    expect(html).toContain(`<title>${title}</title>`)
-    expect(html).toContain(`<link rel="canonical" href="${site}${path}" />`)
+test('generated structured data is valid, scoped and aligned with the FAQ', async () => {
+  const homeBlocks = await jsonLdBlocks('/')
+  const homePage = homeBlocks.find(block => block.id === 'lipahub-page-jsonld')?.data
+  expect(homePage?.['@type']).toBe('FAQPage')
+  expect((homePage as { mainEntity: { name: string }[] }).mainEntity.map(item => item.name)).toEqual(faqQuestions.map(([question]) => question))
+  expect(homeBlocks.some(block => block.data['@type'] === 'BreadcrumbList')).toBeFalsy()
+  for (const [pathName] of publicPages.slice(1)) {
+    const blocks = await jsonLdBlocks(pathName)
+    expect(blocks.some(block => block.id === 'lipahub-page-jsonld')).toBeTruthy()
+    expect(blocks.some(block => block.data['@type'] === 'FAQPage')).toBeFalsy()
+    const breadcrumb = blocks.find(block => block.id === 'lipahub-breadcrumb-jsonld')?.data
+    expect(breadcrumb?.['@type']).toBe('BreadcrumbList')
+    expect((breadcrumb as { itemListElement: { item: string }[] }).itemListElement[1].item).toBe(`${site}${pathName}`)
   }
+})
+
+test('sitemap and robots match the prerendered public routes', async () => {
+  const sitemap = await readFile(path.join(distPath, 'sitemap.xml'), 'utf8')
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
+  expect(locations.sort()).toEqual(publicPages.map(([pathName]) => `${site}${pathName}`).sort())
+  const robots = await readFile(path.join(distPath, 'robots.txt'), 'utf8')
+  for (const agent of ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot']) expect(robots).toContain(`User-agent: ${agent}`)
+  for (const agent of ['OAI-SearchBot', 'ChatGPT-User']) {
+    const group = robots.split(`User-agent: ${agent}\n`)[1]?.split('\n\n')[0] ?? ''
+    expect(group).toContain('Allow: /')
+    expect(group).not.toMatch(/Disallow: \/\s*$/)
+  }
+})
+
+test('generated private fallback is noindex and free of private or FAQ content', async () => {
+  const html = await readFile(path.join(distPath, 'private.html'), 'utf8')
+  expect(html).toContain('<title>Private Area | LipaHub</title>')
+  expect(html).toContain('<meta name="robots" content="noindex,nofollow" />')
+  expect(html).toContain('<div id="root"></div>')
+  expect(html).not.toContain('<link rel="canonical"')
+  expect(html).not.toContain('id="lipahub-page-jsonld"')
+  expect(html).not.toContain('FAQPage')
+  expect(html).not.toContain('Member Dashboard | LipaHub')
+  expect(html).not.toContain('Admin Console | LipaHub')
+})
+
+test('Vercel serves prerendered public files and isolates private routes', async () => {
+  const config = JSON.parse(await readFile(path.resolve(process.cwd(), 'vercel.json'), 'utf8'))
+  const rewrites = (config.rewrites ?? []) as { source: string; destination: string }[]
+  expect(rewrites.some(rewrite => rewrite.source === '/:path*')).toBeFalsy()
+  for (const [pathName] of publicPages) {
+    if (pathName === '/') continue
+    expect(rewrites.find(rewrite => rewrite.source === pathName)?.destination, pathName).toBe(`/${pathName.slice(1)}.html`)
+  }
+  for (const source of ['/login', '/register', '/forgot-password', '/reset-password', '/activate-account', '/dashboard', '/dashboard/:path*', '/admin', '/admin/:path*', '/i/:path*']) {
+    expect(rewrites.find(rewrite => rewrite.source === source)?.destination, source).toBe('/private.html')
+  }
+  const noindexSources = (config.headers ?? [])
+    .filter((item: { headers?: { key: string }[] }) => item.headers?.some(header => header.key === 'X-Robots-Tag'))
+    .map((item: { source: string }) => item.source)
+  expect(noindexSources).toContain('/dashboard')
+  expect(noindexSources).toContain('/admin')
 })
 
 test('global positioning and target keywords are visible', async ({ page }) => {

@@ -25,6 +25,7 @@
     "frontend/src",
     "Backend/src",
     "frontend/vite.config.ts",
+    "frontend/prerender.tsx",
     "playwright.config.ts",
     "tests"
   ]

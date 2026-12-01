@@ -9,6 +9,7 @@ import { InstallAppProvider } from './InstallAppContext'
 
 registerPwa()
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><BrowserRouter><AppProvider><InstallAppProvider><App /></InstallAppProvider></AppProvider></BrowserRouter></React.StrictMode>,
-)
+const container = document.getElementById('root')!
+const tree = <React.StrictMode><BrowserRouter><AppProvider><InstallAppProvider><App /></InstallAppProvider></AppProvider></BrowserRouter></React.StrictMode>
+if (container.hasChildNodes()) ReactDOM.hydrateRoot(container, tree)
+else ReactDOM.createRoot(container).render(tree)
