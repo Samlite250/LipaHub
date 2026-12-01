@@ -13,8 +13,8 @@ export function Languages() {
 export function IconChip({ icon: Icon, color = 'teal' }: { icon: LucideIcon; color?: string }) {
   return <span className={`icon-chip ${color}`}><Icon size={18} strokeWidth={1.8} /></span>
 }
-export function Panel({ title, children, action, className = '' }: { title: string; children: ReactNode; action?: ReactNode; className?: string }) {
-  return <section className={`panel ${className}`}><div className="panel-heading"><h2>{title}</h2>{action}</div>{children}</section>
+export function Panel({ title, children, action, className = '', titleAs = 'h2' }: { title: string; children: ReactNode; action?: ReactNode; className?: string; titleAs?: 'h1' | 'h2' }) {
+  return <section className={`panel ${className}`}><div className="panel-heading">{titleAs === 'h1' ? <h1>{title}</h1> : <h2>{title}</h2>}{action}</div>{children}</section>
 }
 export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)

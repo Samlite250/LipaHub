@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { faqQuestions } from './faq'
 
 const siteUrl = (import.meta.env.VITE_SITE_URL || 'https://www.lipahub1.com').replace(/\/+$/, '')
 const defaultImage = `${siteUrl}/og-image.png`
@@ -16,8 +17,14 @@ type SeoEntry = {
 const pages: Record<string, SeoEntry> = {
   '/': {
     title: 'LipaHub | Online Work, Digital Skills & Earn Online Worldwide',
-    description: 'LipaHub is a global learning and community hub for digital skills, online work, Akazikeza, earn-online education and trading simulations. Built in East Africa, open worldwide. No guaranteed earnings.',
+    description: 'LipaHub is a global learning and community hub for digital skills, online work, Akazikeza and trading simulations. Built in East Africa, open worldwide.',
     path: '/',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      '@id': `${siteUrl}/#faq`,
+      mainEntity: faqQuestions.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })),
+    },
   },
   '/about': {
     title: 'About LipaHub | Global Learning Hub Built in East Africa',
@@ -39,7 +46,7 @@ const pages: Record<string, SeoEntry> = {
   },
   '/online-work': {
     title: 'Online Work Worldwide | Akazikeza & Digital Skills | LipaHub',
-    description: 'A practical global guide to online work, digital skills, Akazikeza searches, remote jobs and earn-online opportunities, with clear warnings about income promises.',
+    description: 'A practical global guide to online work, digital skills, Akazikeza searches, remote jobs and earn-online opportunities, with honest income warnings.',
     path: '/online-work',
     type: 'article',
     jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: 'Online work and digital skills worldwide', description: 'Practical guidance for evaluating online work, Akazikeza searches and digital-skills opportunities worldwide.', url: `${siteUrl}/online-work`, isPartOf: { '@id': `${siteUrl}/#website` }, author: { '@id': `${siteUrl}/#organization` }, publisher: { '@id': `${siteUrl}/#organization` }, inLanguage: 'en' },

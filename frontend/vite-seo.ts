@@ -31,20 +31,29 @@ function sitemap(siteUrl: string) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
 
+const disallowPaths = [
+  '/api/',
+  '/admin',
+  '/dashboard',
+  '/activate-account',
+  '/login',
+  '/register',
+  '/reset-password',
+  '/forgot-password',
+  '/i/',
+]
+
+const searchAgents = ['OAI-SearchBot', 'ChatGPT-User']
+
+function robotGroup(userAgent: string) {
+  return [`User-agent: ${userAgent}`, 'Allow: /', ...disallowPaths.map(path => `Disallow: ${path}`)]
+}
+
 function robots(siteUrl: string) {
   return [
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /admin',
-    'Disallow: /dashboard',
-    'Disallow: /activate-account',
-    'Disallow: /login',
-    'Disallow: /register',
-    'Disallow: /reset-password',
-    'Disallow: /forgot-password',
-    'Disallow: /i/',
+    ...robotGroup('*'),
     '',
+    ...searchAgents.flatMap(agent => [...robotGroup(agent), '']),
     `Sitemap: ${siteUrl}/sitemap.xml`,
     '',
   ].join('\n')

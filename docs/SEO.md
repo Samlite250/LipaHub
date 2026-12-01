@@ -31,9 +31,10 @@ Do not promise jobs, guaranteed income, investment returns or payment coverage t
 
 - Unique titles, descriptions, canonical links, Open Graph and Twitter metadata for public routes.
 - Public content routes: `/about`, `/global`, `/east-africa`, `/online-work`, `/business`, `/install`, `/terms`, `/privacy`.
-- JSON-LD for the organization, website, web application, FAQ and public guide pages.
+- JSON-LD for the organization, website, web application, homepage FAQ and public guide pages.
 - Generated `robots.txt` and `sitemap.xml` from `frontend/vite-seo.ts`.
 - `noindex,nofollow` and `X-Robots-Tag` protection for auth, member, admin, invitation and API routes.
+- Exact-path SPA rewrites so unknown public URLs return 404, plus a redirect from `lipahub1.vercel.app` to the www canonical origin.
 - 1200x630 social image at `frontend/public/og-image.png`.
 - Internal links from the homepage navigation, global section and footer.
 

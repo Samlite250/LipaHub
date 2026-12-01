@@ -8,6 +8,9 @@ const publicPages = [
   ['/east-africa', 'LipaHub East Africa | Rwanda, Uganda, Kenya & Burundi'],
   ['/online-work', 'Online Work Worldwide | Akazikeza & Digital Skills | LipaHub'],
   ['/business', 'LipaHub Business | Global Learning & Community Partnerships'],
+  ['/install', 'Install the LipaHub App | Learn and Connect on Mobile'],
+  ['/terms', 'LipaHub Terms of Use'],
+  ['/privacy', 'LipaHub Privacy Notice'],
 ] as const
 
 test('public SEO pages expose unique metadata, canonicals and crawlable content', async ({ page }) => {
@@ -16,6 +19,7 @@ test('public SEO pages expose unique metadata, canonicals and crawlable content'
     await expect(page).toHaveTitle(title)
     await expect(page.locator('h1')).toBeVisible()
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{40}/)
+    expect((await page.locator('meta[name="description"]').getAttribute('content'))?.length ?? 0, `${path} description`).toBeLessThanOrEqual(160)
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index,follow/)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${site}${path}`)
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${site}${path}`)
@@ -28,6 +32,38 @@ test('public SEO pages expose unique metadata, canonicals and crawlable content'
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
   await expect(page.locator('script#lipahub-page-jsonld')).toHaveCount(1)
   expect(await page.locator('script#lipahub-page-jsonld').textContent()).toContain('"@type":"Article"')
+})
+
+test('FAQ structured data is homepage-only and matches the visible FAQ', async ({ page }) => {
+  await page.goto('/')
+  const faqScript = page.locator('script#lipahub-page-jsonld')
+  await expect(faqScript).toHaveCount(1)
+  const faq = JSON.parse((await faqScript.textContent()) || '{}')
+  expect(faq['@type']).toBe('FAQPage')
+  const schemaQuestions = faq.mainEntity.map((item: { name: string }) => item.name)
+  const visibleQuestions = await page.locator('.faq-list article > button').evaluateAll(buttons => buttons.map(button => (button.textContent || '').replace(/[+−]\s*$/, '').trim()))
+  expect(schemaQuestions).toEqual(visibleQuestions)
+
+  await page.goto('/about')
+  await expect(page.locator('script#lipahub-page-jsonld')).toHaveCount(1)
+  const about = JSON.parse((await page.locator('script#lipahub-page-jsonld').textContent()) || '{}')
+  expect(about['@type']).toBe('AboutPage')
+  expect((await page.locator('script[type="application/ld+json"]').allTextContents()).join(' ')).not.toContain('"FAQPage"')
+})
+
+test('raw root HTML metadata is within search limits', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  const description = html.match(/<meta name="description" content="([^"]*)" \/>/)?.[1] ?? ''
+  expect(description.length).toBeGreaterThan(40)
+  expect(description.length).toBeLessThanOrEqual(160)
+})
+
+test.fixme('raw HTML exposes route-specific SEO metadata before JavaScript', async ({ request }) => {
+  for (const [path, title] of publicPages) {
+    const html = await (await request.get(path)).text()
+    expect(html).toContain(`<title>${title}</title>`)
+    expect(html).toContain(`<link rel="canonical" href="${site}${path}" />`)
+  }
 })
 
 test('global positioning and target keywords are visible', async ({ page }) => {
@@ -129,6 +165,8 @@ test('robots.txt, sitemap.xml and social image are published', async ({ request 
   const robotsText = await robots.text()
   expect(robotsText).toContain(`Sitemap: ${site}/sitemap.xml`)
   for (const path of ['/dashboard', '/admin', '/login', '/register', '/i/']) expect(robotsText).toContain(`Disallow: ${path}`)
+  for (const agent of ['OAI-SearchBot', 'ChatGPT-User']) expect(robotsText).toContain(`User-agent: ${agent}`)
+  expect(robotsText).not.toMatch(/User-agent: (OAI-SearchBot|ChatGPT-User)\s*\n\s*Disallow: \/\s*$/m)
 
   const sitemap = await request.get('/sitemap.xml')
   expect(sitemap.ok()).toBeTruthy()

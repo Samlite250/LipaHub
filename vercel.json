@@ -4,19 +4,101 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "frontend/dist",
+  "trailingSlash": false,
   "functions": {
     "api/index.mjs": {
       "maxDuration": 60,
       "includeFiles": "{Backend/dist/**,shared/*.json}"
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "lipahub1.vercel.app"
+        }
+      ],
+      "destination": "https://www.lipahub1.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
       "destination": "/api/index"
     },
     {
-      "source": "/((?!assets/|icons/|favicon\\.svg$|manifest\\.webmanifest$|robots\\.txt$|sitemap\\.xml$|og-image\\.png$|sw\\.js$|offline\\.html$).*)",
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/global",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/east-africa",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/online-work",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/install",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/activate-account",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/i/:path*",
       "destination": "/index.html"
     }
   ],
@@ -78,7 +160,25 @@
       ]
     },
     {
+      "source": "/dashboard",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/dashboard/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/admin",
       "headers": [
         {
           "key": "X-Robots-Tag",
