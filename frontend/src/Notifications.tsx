@@ -29,8 +29,12 @@ export function NotificationsBell() {
     const place = () => {
       const rect = buttonRef.current?.getBoundingClientRect()
       if (!rect) return
-      const right = Math.max(12, window.innerWidth - rect.right)
-      setPanelStyle({ top: rect.bottom + 8, right })
+      const margin = 12
+      const panelWidth = Math.min(360, window.innerWidth - margin * 2)
+      const preferredRight = window.innerWidth - rect.right
+      const right = Math.min(window.innerWidth - panelWidth - margin, Math.max(margin, preferredRight))
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 160)
+      setPanelStyle({ top: Math.max(margin, top), right: Math.max(margin, right) })
     }
     place()
     const close = (event: MouseEvent) => { const target = event.target; if (target instanceof Node && !wrapRef.current?.contains(target)) setOpen(false) }
