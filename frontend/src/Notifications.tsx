@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bell } from 'lucide-react'
 import { useApp } from './state'
 import type { AdminNotification } from './domain/admin'
@@ -16,6 +17,7 @@ export function NotificationsBell() {
   const [panelStyle, setPanelStyle] = useState<{ top: number; maxHeight: number }>({ top: 72, maxHeight: 420 })
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!access) return
     let active = true
@@ -36,7 +38,12 @@ export function NotificationsBell() {
       setPanelStyle({ top, maxHeight })
     }
     place()
-    const close = (event: MouseEvent) => { const target = event.target; if (target instanceof Node && !wrapRef.current?.contains(target)) setOpen(false) }
+    const close = (event: MouseEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (wrapRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      setOpen(false)
+    }
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
     document.addEventListener('mousedown', close)
@@ -53,7 +60,7 @@ export function NotificationsBell() {
       <Bell size={19} />
       {unread > 0 && <span className="notification-badge">{unread > 99 ? '99+' : unread}</span>}
     </button>
-    {open && <div className="panel notifications-panel" role="dialog" aria-label="Notifications" style={{ top: panelStyle.top, maxHeight: panelStyle.maxHeight }}>
+    {open && createPortal(<div ref={panelRef} className="panel notifications-panel" role="dialog" aria-label="Notifications" style={{ top: panelStyle.top, maxHeight: panelStyle.maxHeight }}>
       <div className="notifications-panel-head"><strong>Notifications</strong><button className="text-link" onClick={() => setOpen(false)}>Close</button></div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!rows.length && !error && <p className="muted">No notifications yet.</p>}
