@@ -13,7 +13,7 @@ export function NotificationsBell() {
   const [rows, setRows] = useState<AdminNotification[]>([])
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
-  const [panelStyle, setPanelStyle] = useState<{ top: number; right: number }>({ top: 72, right: 12 })
+  const [panelStyle, setPanelStyle] = useState<{ top: number; left: number; width: number }>({ top: 72, left: 12, width: 320 })
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -30,11 +30,10 @@ export function NotificationsBell() {
       const rect = buttonRef.current?.getBoundingClientRect()
       if (!rect) return
       const margin = 12
-      const panelWidth = Math.min(360, window.innerWidth - margin * 2)
-      const preferredRight = window.innerWidth - rect.right
-      const right = Math.min(window.innerWidth - panelWidth - margin, Math.max(margin, preferredRight))
-      const top = Math.min(rect.bottom + 8, window.innerHeight - 160)
-      setPanelStyle({ top: Math.max(margin, top), right: Math.max(margin, right) })
+      const width = Math.min(360, window.innerWidth - margin * 2)
+      const left = Math.min(Math.max(margin, rect.right - width), window.innerWidth - margin - width)
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 180)
+      setPanelStyle({ top: Math.max(margin, top), left: Math.max(margin, left), width })
     }
     place()
     const close = (event: MouseEvent) => { const target = event.target; if (target instanceof Node && !wrapRef.current?.contains(target)) setOpen(false) }
@@ -54,7 +53,7 @@ export function NotificationsBell() {
       <Bell size={19} />
       {unread > 0 && <span className="notification-badge">{unread > 99 ? '99+' : unread}</span>}
     </button>
-    {open && <div className="panel notifications-panel" role="dialog" aria-label="Notifications" style={{ top: panelStyle.top, right: panelStyle.right }}>
+    {open && <div className="panel notifications-panel" role="dialog" aria-label="Notifications" style={{ top: panelStyle.top, left: panelStyle.left, width: panelStyle.width }}>
       <div className="notifications-panel-head"><strong>Notifications</strong><button className="text-link" onClick={() => setOpen(false)}>Close</button></div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!rows.length && !error && <p className="muted">No notifications yet.</p>}
