@@ -33,7 +33,6 @@ function UserManager({ access, revision }: { access: PaymentAccess; revision: nu
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
-  const tick = 0
   const [tick, setTick] = useState(0)
   const [editing, setEditing] = useState<ManagedUser | 'new' | null>(null)
   const [deleting, setDeleting] = useState<ManagedUser | null>(null)
