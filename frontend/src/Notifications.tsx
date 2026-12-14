@@ -31,7 +31,7 @@ export function NotificationsBell() {
       const margin = 10
       const vh = window.innerHeight
       const topBase = rect ? rect.bottom + 8 : 72
-      const top = Math.max(margin, Math.min(Math.round(topBase), vh - 180))
+      const top = Math.max(margin, Math.round(topBase))
       const maxHeight = Math.max(180, vh - top - margin)
       setPanelStyle({ top, maxHeight })
     }
