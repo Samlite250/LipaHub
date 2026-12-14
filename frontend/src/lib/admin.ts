@@ -137,8 +137,7 @@ export async function memberContent(access: PaymentAccess, country: string): Pro
 
 export async function listNotifications(access: PaymentAccess): Promise<AdminNotification[]> {
   if ('demoId' in access) {
-    const rows = await readAll<AdminNotification & { id: string }>('settings') as unknown as AdminNotification[]
-    return [] // demo: no persistent notification store
+    return []
   }
   return platformApi(access.accessToken, '/api/notifications')
 }

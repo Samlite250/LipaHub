@@ -58,7 +58,7 @@ export function RobotDashboard() {
   const wallet = robotWallet(ids, country)
   const readyCount = ROBOT_CATALOG.filter(robot => getRobotTerms(robot.id, country)).length
   const money = (value: number) => formatRobotMoney(value, country)
-  const currency = account.wallet?.currency || walletCurrency(country)
+  const currency = account.wallet?.currency || walletCurrency(country || 'International')
   const amount = (value: number) => hidden ? '••••••' : walletMoney((demo ? value : 0) * (['RWF', 'BIF', 'UGX'].includes(currency) ? 1 : 100), currency)
   const visible = ROBOT_CATALOG.filter(robot => {
     const matchesSearch = `${robot.name} ${robot.number}`.toLowerCase().includes(search.trim().toLowerCase())

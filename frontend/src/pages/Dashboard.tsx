@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Bell, Heart, Check, ChevronDown, ChevronRight, CircleDollarSign, LayoutGrid, Lightbulb, LogOut, Moon, Sun, TrendingUp, Wallet, X, Landmark, Users, Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Heart, Check, ChevronDown, ChevronRight, CircleDollarSign, LayoutGrid, Lightbulb, LogOut, Moon, Sun, TrendingUp, Wallet, X, Landmark, Users, Eye, EyeOff } from 'lucide-react'
 import { IconChip, Languages, Logo, Modal } from '../components'
 import { useApp } from '../state'
 import { CountryFlag } from '../CountryFlag'
@@ -104,7 +104,7 @@ function StandardDashboard() {
   const [hidden, setHidden] = useState(false)
   const name = demo?.name || session?.user.user_metadata.display_name || 'Member'
 
-  const currency = account.wallet?.currency || walletCurrency(country)
+  const currency = account.wallet?.currency || walletCurrency(country || 'International')
   const amount = (value: number) => hidden ? '••••••' : walletMoney((demo ? value : 0) * (['RWF', 'BIF', 'UGX'].includes(currency) ? 1 : 100), currency)
   const balanceAmount = (bonus = false) => hidden ? '••••••' : account.wallet ? walletMoney(bonus ? account.wallet.bonusMinor : account.wallet.availableMinor, account.wallet.currency) : account.error ? 'Unavailable' : 'Loading...'
   const dailyIncome = investments.positions.filter(position => position.country === country && position.status === 'active').reduce((sum, position) => sum + position.daily_income_minor, 0)

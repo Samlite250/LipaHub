@@ -33,7 +33,7 @@ function UserManager({ access, revision }: { access: PaymentAccess; revision: nu
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
-  const [tick, setTick] = useState(0)
+  const tick = 0
   const [editing, setEditing] = useState<ManagedUser | 'new' | null>(null)
   const [deleting, setDeleting] = useState<ManagedUser | null>(null)
   const [balanceUser, setBalanceUser] = useState<ManagedUser | null>(null)
@@ -124,7 +124,7 @@ function NotificationManager({ access, revision }: { access: PaymentAccess; revi
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState<NotificationDraft>({ title: '', body: '', audience: 'all', country: 'Rwanda', userId: '' })
-  const [tick, setTick] = useState(0)
+  const tick = 0
   useEffect(() => {
     let active = true; setLoading(true); setError('')
     Promise.all([listAdminNotifications(access), 'accessToken' in access ? listUsers(access, 1) : Promise.resolve({ users: [] as ManagedUser[] })])
@@ -138,7 +138,7 @@ function NotificationManager({ access, revision }: { access: PaymentAccess; revi
     try {
       const payload: NotificationDraft = { title: form.title.trim(), body: form.body.trim(), audience: form.audience }
       if (form.audience === 'country') payload.country = form.country
-      if (form.audience === 'user') payload.userId = form.userId.trim()
+      if (form.audience === 'user') payload.userId = (form.userId || '').trim()
       const row = await sendNotification(access, payload)
       setRows(current => [row, ...current])
       setForm({ title: '', body: '', audience: 'all', country: form.country, userId: '' })
