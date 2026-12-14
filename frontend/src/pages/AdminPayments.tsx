@@ -20,6 +20,7 @@ import { AdminDeposits } from './AdminDeposits'
 import { demoEnabled } from '../lib/platform'
 import { formatRobotMoney } from '../domain/robots'
 import { paymentRequestTitle } from '../domain/payments'
+import { renderInstructions } from '../lib/instructions'
 
 function paymentAmount(value: number, country: string) { return country === 'Rwanda' ? `RF ${value.toLocaleString('en-US')}` : formatRobotMoney(value, country) }
 function InstructionsField({ name, value, onChange, required }: { name: string; value: string; onChange: (value: string) => void; required: boolean }) {

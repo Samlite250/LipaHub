@@ -82,7 +82,7 @@ export function AccountActivation() {
         {ready ? <>
           <p className="activation-amount">{tr('Activation payment', 'Amafaranga yo gufungura konti')}: <strong>RF {Number(method.amountMinor).toLocaleString('en-US')}</strong></p>
           <section className="activation-instructions"><p>{tr('Send payment to:', 'Ohereza ubwishyu kuri:')}</p><div className="activation-recipient"><strong>{method.recipient}</strong><button type="button" onClick={() => void copyRecipient()}>{copied ? 'Copied' : 'Copy'}</button></div>
-            {method.accountName && <p>{method.accountName}</p>}<p className="activation-procedure">{renderInstructions(method.instructions)}</p>
+            {method.accountName && <p>{method.accountName}</p>}<div className="activation-procedure payment-instructions-copy">{renderInstructions(method.instructions)}</div>
           </section>
           <form className="activation-proof-form" onSubmit={submit}>
             <p>{tr('Enter your official names as registered on your mobile money account:', 'Shyiramo amazina yawe yanditse kuri konti ya mobile money:')}</p>
