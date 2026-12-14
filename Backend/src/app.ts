@@ -17,6 +17,7 @@ import { invitationRouter } from './invitations.js'
 import { referralsRouter } from './referrals.js'
 import { accountActivationRouter, requireAccountActivation } from './account-activation.js'
 import { investmentRouter } from './investments.js'
+import { notificationRouter } from './notifications/router.js'
 
 export function createApp(config: BackendConfig, clients: { auth?: SupabaseClient | null; service?: SupabaseClient | null } = {}) {
   const timedFetch: typeof fetch = (input, init = {}) => fetch(input, { ...init, signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(config.upstreamTimeoutMs)]) : AbortSignal.timeout(config.upstreamTimeoutMs) })
@@ -53,6 +54,7 @@ export function createApp(config: BackendConfig, clients: { auth?: SupabaseClien
   app.use('/api/deposits', depositRouter(auth, db, config.depositRequests))
   app.use('/api/referrals', referralsRouter(auth, db))
   app.use('/api/investments', investmentRouter(auth, db))
+  app.use('/api/notifications', notificationRouter(auth, db))
   app.use('/api/invitations', invitationRouter(db))
   app.use((_req, res) => { res.status(404).json({ error: 'Not found', requestId: res.locals.requestId }) })
   app.use(apiError())

@@ -40,5 +40,13 @@ export function investmentSettingsInput(body: Record<string, unknown>) {
   if (!Number.isInteger(body.termDays) || Number(body.termDays) < 1 || Number(body.termDays) > 365) throw new AdminInputError('Enter a plan term between 1 and 365 days.')
   return { dailyRate: Number(body.dailyRate), termDays: Number(body.termDays), version: version(body.version) }
 }
+export function notificationInput(body: Record<string, unknown>) {
+  const audience = choice(body.audience, ['all', 'country', 'user'], 'audience')
+  const title = text(body.title, 'notification title', 120, 2)
+  const message = text(body.body ?? body.message, 'notification message', 2000, 2)
+  const country = audience === 'country' ? choice(body.country, adminCountries, 'country') : null
+  const targetUserId = audience === 'user' ? uuid(body.userId) : null
+  return { audience, title, body: message, country, target_user_id: targetUserId }
+}
 export function version(value: unknown) { if (!Number.isInteger(value) || Number(value) < 1) throw new AdminInputError('Reload this record before saving.'); return Number(value) }
 export function uuid(value: unknown) { if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new AdminInputError('Invalid record ID.'); return value }

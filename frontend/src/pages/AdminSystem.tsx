@@ -3,16 +3,22 @@ import { BookOpen, Check, ChevronLeft, ChevronRight, FileText, Mail, Megaphone, 
 import { Modal } from '../components'
 import { CountryFlag } from '../CountryFlag'
 import { countries } from '../domain/countries'
-import { defaultInvestmentSettings, defaultSettings, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type InvestmentAdminData, type InvestmentSettingsDraft, type ManagedUser, type SiteSettings, type UserDraft } from '../domain/admin'
+import { defaultInvestmentSettings, defaultSettings, type AdminNotification, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type InvestmentAdminData, type InvestmentSettingsDraft, type ManagedUser, type NotificationDraft, type SiteSettings, type UserDraft } from '../domain/admin'
 import type { PaymentAccess } from '../domain/payments'
-import { deleteRecord, deleteUser, ensureDemoAdmin, listRecords, listUsers, loadAudit, loadInvestmentAdmin, loadSettings, saveInvestmentSettings, saveRecord, saveSettings, saveUser } from '../lib/admin'
+import { deleteRecord, deleteUser, ensureDemoAdmin, listAdminNotifications, listRecords, listUsers, loadAudit, loadInvestmentAdmin, loadSettings, saveInvestmentSettings, saveRecord, saveSettings, saveUser, sendNotification } from '../lib/admin'
 import { useApp } from '../state'
 import { AdminBalance } from './AdminBalance'
 import { SupportPage } from './Support'
 
-export type SystemSection = 'users' | 'resources' | 'announcements' | 'settings' | 'investments' | 'audit' | 'support'
+export type SystemSection = 'users' | 'resources' | 'announcements' | 'settings' | 'investments' | 'audit' | 'support' | 'notifications'
 export function AdminSystem({ section, access, revision }: { section: SystemSection; access: PaymentAccess; revision: number }) {
-  return section === 'support' ? ('demoId' in access ? <section className="panel support-empty"><h2>Support inbox</h2><p>Sign in with an administrator account to respond to real member requests.</p></section> : <SupportPage admin />) : section === 'users' ? <UserManager access={access} revision={revision} /> : section === 'settings' ? <SettingsManager access={access} revision={revision} /> : section === 'investments' ? <InvestmentManager access={access} revision={revision} /> : section === 'audit' ? <AuditManager access={access} revision={revision} /> : <ContentManager key={section} collection={section} access={access} revision={revision} />
+  return section === 'support' ? ('demoId' in access ? <section className="panel support-empty"><h2>Support inbox</h2><p>Sign in with an administrator account to respond to real member requests.</p></section> : <SupportPage admin />)
+    : section === 'users' ? <UserManager access={access} revision={revision} />
+    : section === 'settings' ? <SettingsManager access={access} revision={revision} />
+    : section === 'investments' ? <InvestmentManager access={access} revision={revision} />
+    : section === 'audit' ? <AuditManager access={access} revision={revision} />
+    : section === 'notifications' ? <NotificationManager access={access} revision={revision} />
+    : <ContentManager key={section} collection={section as Collection} access={access} revision={revision} />
 }
 function date(value: string | null) { return value ? new Date(value).toLocaleString('en-GB', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' }) : 'Never' }
 function Failure({ error }: { error: string }) { return error ? <p className="form-error" role="alert">{error}</p> : null }
@@ -45,7 +51,7 @@ function UserManager({ access, revision }: { access: PaymentAccess; revision: nu
     {'demoId' in access && <p className="admin-inline-note">Local users are saved in this browser. They do not create sign-in accounts.</p>}
     <Failure error={error} />{notice && <p className="form-success" role="status">{notice}</p>}
     <div className="admin-queue-toolbar"><label className="admin-search"><Search size={17} /><span className="sr-only">Search users on this page</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, email or country…" /></label><select aria-label="Filter users by role" value={role} onChange={e => setRole(e.target.value)}><option value="all">All roles</option><option value="admin">Administrators</option><option value="member">Members</option></select><select aria-label="Filter users by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All account states</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
-    <div className="panel"><div className="admin-section-heading"><div><h2>Registered users</h2><p>Page {page} · Search and filters apply to the 50 users on this page.</p></div><span className="pill indigo-pill">{loading ? 'Loading…' : `${filtered.length} shown`}</span></div>{loading ? <p className="admin-loading admin-padded" role="status">Loading user directory…</p> : !error && <div className="admin-table-scroll"><table className="admin-table admin-user-table"><thead><tr><th>User</th><th>Country</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{filtered.map(user => <tr key={user.id}><td><div className="admin-user-cell"><span className="admin-user-avatar">{(user.name || user.email).charAt(0).toUpperCase()}</span><div><strong>{user.name || 'Unnamed member'}{user.id === actorId && <span className="admin-you">You</span>}</strong><small>{user.email}</small></div></div></td><td><span className="admin-table-country"><CountryFlag country={user.country} />{user.country}</span></td><td><span className={user.role === 'admin' ? 'pill indigo-pill' : 'pill neutral-pill'}>{user.role === 'admin' ? 'Administrator' : 'Member'}</span></td><td><span className={`pill ${user.status === 'active' ? '' : 'amber-pill'}`}>{user.status}</span></td><td>{new Date(user.createdAt).toLocaleDateString('en-GB')}</td><td><div className="admin-row-actions"><button className="icon-button admin-balance-action" aria-label={`Manage balances ${user.email}`} title="Manage balances" onClick={() => { setNotice(''); setBalanceUser(user) }}><Wallet size={16} /><span>Balances</span></button><button className="icon-button" aria-label={`Edit user ${user.email}`} onClick={() => { setNotice(''); setEditing(user) }}><Pencil size={15} /></button><button className="icon-button admin-danger-text" disabled={user.id === actorId} aria-label={`Delete user ${user.email}`} onClick={() => { setNotice(''); setDeleting(user) }}><Trash2 size={15} /></button></div></td></tr>)}</tbody></table>{!filtered.length && <div className="admin-empty"><Users size={30} /><h3>No users found</h3><p>Adjust the filters or create a user to get started.</p></div>}</div>}<div className="admin-pagination"><span>Page {page} · Up to 50 users per page</span><div><button className="button secondary small" disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><ChevronLeft size={14} />Previous</button><button className="button secondary small" disabled={!hasMore || loading} onClick={() => setPage(value => value + 1)}>Next<ChevronRight size={14} /></button></div></div></div>
+    <div className="panel"><div className="admin-section-heading"><div><h2>Registered users</h2><p>Page {page} · Search and filters apply to the 50 users on this page.</p></div><span className="pill indigo-pill">{loading ? 'Loading…' : `${filtered.length} shown`}</span></div>{loading ? <p className="admin-loading admin-padded" role="status">Loading user directory…</p> : !error && <div className="admin-table-scroll"><table className="admin-table admin-user-table"><thead><tr><th>User</th><th>Phone</th><th>Country</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{filtered.map(user => <tr key={user.id}><td><div className="admin-user-cell"><span className="admin-user-avatar">{(user.name || user.email).charAt(0).toUpperCase()}</span><div><strong>{user.name || 'Unnamed member'}{user.id === actorId && <span className="admin-you">You</span>}</strong><small>{user.email}</small></div></div></td><td>{user.phone || '—'}</td><td><span className="admin-table-country"><CountryFlag country={user.country} />{user.country}</span></td><td><span className={user.role === 'admin' ? 'pill indigo-pill' : 'pill neutral-pill'}>{user.role === 'admin' ? 'Administrator' : 'Member'}</span></td><td><span className={`pill ${user.status === 'active' ? '' : 'amber-pill'}`}>{user.status}</span></td><td>{new Date(user.createdAt).toLocaleDateString('en-GB')}</td><td><div className="admin-row-actions"><button className="icon-button admin-balance-action" aria-label={`Manage balances ${user.email}`} title="Manage balances" onClick={() => { setNotice(''); setBalanceUser(user) }}><Wallet size={16} /><span>Balances</span></button><button className="icon-button" aria-label={`Edit user ${user.email}`} onClick={() => { setNotice(''); setEditing(user) }}><Pencil size={15} /></button><button className="icon-button admin-danger-text" disabled={user.id === actorId} aria-label={`Delete user ${user.email}`} onClick={() => { setNotice(''); setDeleting(user) }}><Trash2 size={15} /></button></div></td></tr>)}</tbody></table>{!filtered.length && <div className="admin-empty"><Users size={30} /><h3>No users found</h3><p>Adjust the filters or create a user to get started.</p></div>}</div>}<div className="admin-pagination"><span>Page {page} · Up to 50 users per page</span><div><button className="button secondary small" disabled={page === 1 || loading} onClick={() => setPage(value => value - 1)}><ChevronLeft size={14} />Previous</button><button className="button secondary small" disabled={!hasMore || loading} onClick={() => setPage(value => value + 1)}>Next<ChevronRight size={14} /></button></div></div></div>
     {balanceUser && <AdminBalance user={balanceUser} access={access} close={() => setBalanceUser(null)} />}
     {editing && <UserEditor user={editing === 'new' ? undefined : editing} access={access} self={editing !== 'new' && editing.id === actorId} close={() => setEditing(null)} saved={user => { if (demo && user.id === demo.id) updateDemo({ name: user.name, country: user.country }); setEditing(null); setNotice(editing === 'new' ? 'User created successfully.' : 'User updated successfully.'); setTick(value => value + 1) }} />}
     {deleting && <DeleteDialog title="Delete user" name={deleting.email} description="This permanently removes the sign-in account. Accounts linked to payment or audit records may require suspension instead." close={() => setDeleting(null)} remove={async confirm => { await deleteUser(access, deleting, confirm); setDeleting(null); setNotice('User deleted successfully.'); if (users.length === 1 && page > 1) setPage(value => value - 1); else setTick(value => value + 1) }} />}
@@ -110,6 +116,54 @@ function InvestmentManager({ access, revision }: { access: PaymentAccess; revisi
     <div className="panel"><div className="admin-section-heading"><div><h2>Automatic investment positions</h2><p>Opened when an administrator approves a robot payment · latest 500 records</p></div><span className="pill indigo-pill">{data.positions.length} shown</span></div>{data.positions.length ? <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Member</th><th>Country</th><th>Principal</th><th>Daily income</th><th>Progress</th><th>Status</th><th>Opened</th></tr></thead><tbody>{data.positions.map(position => <tr key={position.id}><td><strong>{position.userId.slice(0, 8)}</strong></td><td>{position.country}</td><td>{money(position.principalMinor, position.currency)}</td><td>{money(position.dailyIncomeMinor, position.currency)}</td><td>{position.daysCompleted} / {position.termDays} days</td><td><span className="pill">{position.status}</span></td><td>{date(position.activatedAt)}</td></tr>)}</tbody></table></div> : <div className="admin-empty"><TrendingUp size={30} /><h3>No automatic positions yet</h3><p>Approved robot payments will appear here with the rate and term saved above.</p></div>}</div>
   </section>
 }
+function NotificationManager({ access, revision }: { access: PaymentAccess; revision: number }) {
+  const [rows, setRows] = useState<AdminNotification[]>([])
+  const [users, setUsers] = useState<ManagedUser[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [form, setForm] = useState<NotificationDraft>({ title: '', body: '', audience: 'all', country: 'Rwanda', userId: '' })
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let active = true; setLoading(true); setError('')
+    Promise.all([listAdminNotifications(access), 'accessToken' in access ? listUsers(access, 1) : Promise.resolve({ users: [] as ManagedUser[] })])
+      .then(([notifications, userPage]) => { if (active) { setRows(notifications); setUsers('users' in userPage ? userPage.users : []) } })
+      .catch(err => { if (active) setError(err.message || 'Notifications are unavailable.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [access, revision, tick])
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    try {
+      const payload: NotificationDraft = { title: form.title.trim(), body: form.body.trim(), audience: form.audience }
+      if (form.audience === 'country') payload.country = form.country
+      if (form.audience === 'user') payload.userId = form.userId.trim()
+      const row = await sendNotification(access, payload)
+      setRows(current => [row, ...current])
+      setForm({ title: '', body: '', audience: 'all', country: form.country, userId: '' })
+      setNotice('Notification sent successfully.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to send notification.') } finally { setBusy(false) }
+  }
+  const canSend = 'accessToken' in access
+  return <section className="admin-system-section">
+    <div className="admin-section-banner"><span className="icon-chip pink"><Megaphone size={22} /></span><div><h2>Notifications</h2><p>Send in-app notifications to all members, a country, or a selected member.</p></div></div>
+    <Failure error={error} />{notice && <p className="form-success" role="status">{notice}</p>}
+    <form className="panel admin-settings-form admin-crud-form" onSubmit={submit}><fieldset disabled={busy || !canSend}>
+      <div className="admin-form-grid">
+        <label>Audience<select aria-label="Audience" value={form.audience} onChange={e => setForm({ ...form, audience: e.target.value as NotificationDraft['audience'] })}><option value="all">All users (public)</option><option value="country">Selected country</option><option value="user">Selected user</option></select></label>
+        {form.audience === 'country' && <label>Country<select aria-label="Country" value={form.country} onChange={e => setForm({ ...form, country: e.target.value as NotificationDraft['country'] })}>{countries.map(country => <option key={country}>{country}</option>)}</select></label>}
+        {form.audience === 'user' && <label>User<select aria-label="User" value={form.userId} onChange={e => setForm({ ...form, userId: e.target.value })} required><option value="">Select a user</option>{users.map(user => <option key={user.id} value={user.id}>{user.name || user.email} ({user.email})</option>)}</select></label>}
+      </div>
+      <label>Title<input required minLength={2} maxLength={120} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></label>
+      <label>Message<textarea required minLength={2} maxLength={2000} rows={4} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} /></label>
+    </fieldset>
+    {!canSend && <p className="admin-inline-note">Sign in with an administrator account to send live notifications.</p>}
+    <div className="admin-modal-actions"><button className="button primary" disabled={busy || !canSend}>{busy ? 'Sending.' : 'Send notification'}</button></div></form>
+    <div className="panel"><div className="admin-section-heading"><div><h2>Sent notifications</h2><p>Latest 200 notifications</p></div><span className="pill indigo-pill">{loading ? 'Loading.' : `${rows.length} shown`}</span></div>{loading ? <p className="admin-padded" role="status">Loading notifications.</p> : <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Title</th><th>Audience</th><th>Target</th><th>Sent</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td><strong>{row.title}</strong><small style={{display:'block'}}>{row.body}</small></td><td><span className="pill neutral-pill">{row.audience}</span></td><td>{row.audience === 'all' ? 'All users' : row.audience === 'country' ? row.country : row.targetUserId || 'Selected user'}</td><td>{date(row.createdAt)}</td></tr>)}</tbody></table>{!rows.length && <div className="admin-empty"><Megaphone size={30} /><h3>No notifications sent yet</h3><p>Send a notification to inform members about updates or actions.</p></div>}</div>}</div>
+  </section>
+}
+
 function AuditManager({ access, revision }: { access: PaymentAccess; revision: number }) {
   const [rows, setRows] = useState<AuditRecord[]>([]); const [error, setError] = useState(''); const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState(''); const [outcome, setOutcome] = useState('all'); const [action, setAction] = useState('all')

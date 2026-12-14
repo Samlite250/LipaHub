@@ -1,7 +1,7 @@
 import { authenticate, requireAdmin, requireStorage, apiError } from '../auth.js'
 import express from 'express'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import { AdminInputError, adminCountries, investmentSettingsInput, recordInput, settingsInput, userInput, uuid, version } from './validation.js'
+import { AdminInputError, adminCountries, investmentSettingsInput, notificationInput, recordInput, settingsInput, userInput, uuid, version } from './validation.js'
 import { installAdminBalanceRoutes } from './balances.js'
 
 function fail(message: string, status: number): never { throw Object.assign(new Error(message), { status }) }
@@ -135,6 +135,22 @@ export function adminRouter(auth: SupabaseClient | null, service?: SupabaseClien
   router.get('/audit', async (_req, res) => {
     const { data, error } = await db!.from('system_admin_audit').select('id,actor_id,action,target_id,outcome,created_at').order('created_at', { ascending: false }).limit(200)
     check(error); res.json(data || [])
+  })
+  router.get('/notifications', async (_req, res) => {
+    const { data, error } = await db!.from('system_notifications').select('id,title,body,audience,country,target_user_id,created_at,actor_id').order('created_at', { ascending: false }).limit(200)
+    check(error); res.json((data || []).map(row => ({ id: row.id, title: row.title, body: row.body, audience: row.audience, country: row.country, targetUserId: row.target_user_id, createdAt: row.created_at, actorId: row.actor_id })))
+  })
+  router.post('/notifications', async (req, res) => {
+    const input = notificationInput(req.body || {})
+    if (input.target_user_id) {
+      const { data, error } = await db!.auth.admin.getUserById(input.target_user_id)
+      if (error || !data.user) fail('Selected user was not found.', 404)
+    }
+    const actor = res.locals.user as User
+    const { data, error } = await db!.from('system_notifications').insert({ ...input, actor_id: actor.id }).select('id,title,body,audience,country,target_user_id,created_at').single()
+    check(error)
+    await db!.from('system_admin_audit').insert({ actor_id: actor.id, action: 'notifications.send', target_id: data!.id, outcome: 'succeeded' })
+    res.status(201).json({ id: data!.id, title: data!.title, body: data!.body, audience: data!.audience, country: data!.country, targetUserId: data!.target_user_id, createdAt: data!.created_at })
   })
   router.use(apiError('Unable to complete this admin operation.'))
   return router

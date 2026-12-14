@@ -12,3 +12,7 @@ export type InvestmentSettingsDraft = { dailyRate: number; termDays: number; ver
 export type AdminInvestmentPosition = { id: string; userId: string; country: string; currency: string; principalMinor: number; dailyIncomeMinor: number; earnedMinor: number; daysCompleted: number; termDays: number; status: string; source: string; activatedAt: string; maturedAt: string; createdAt: string }
 export type InvestmentAdminData = { settings: InvestmentSettingsRecord; positions: AdminInvestmentPosition[] }
 export const defaultInvestmentSettings: InvestmentSettingsRecord = { dailyRate: 8, termDays: 30, version: 1, updatedAt: null }
+
+export type NotificationAudience = 'all' | 'country' | 'user'
+export type AdminNotification = { id: string; title: string; body: string; audience: NotificationAudience; country: Country | null; targetUserId: string | null; createdAt: string; actorId?: string; read?: boolean }
+export type NotificationDraft = { title: string; body: string; audience: NotificationAudience; country?: Country; userId?: string }

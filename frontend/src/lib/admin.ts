@@ -1,6 +1,6 @@
 import { platformApi } from './platform'
 import type { PaymentAccess } from '../domain/payments'
-import { defaultInvestmentSettings, defaultSettings, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type InvestmentAdminData, type InvestmentSettingsDraft, type InvestmentSettingsRecord, type ManagedUser, type SiteSettings, type UserDraft } from '../domain/admin'
+import { defaultInvestmentSettings, defaultSettings, type AdminNotification, type AuditRecord, type Collection, type ContentDraft, type ContentRecord, type InvestmentAdminData, type InvestmentSettingsDraft, type InvestmentSettingsRecord, type ManagedUser, type NotificationDraft, type SiteSettings, type UserDraft } from '../domain/admin'
 import { normalizeCountry } from '../domain/countries'
 import { demoBalanceEntries } from './balances'
 
@@ -133,4 +133,28 @@ export async function loadAudit(access: PaymentAccess) {
 export async function memberContent(access: PaymentAccess, country: string): Promise<{ records: ContentRecord[]; settings: SiteSettings }> {
   if ('demoId' in access) return { records: (await readAll<ContentRecord>('records')).filter(row => row.status === 'published' && (row.country === 'All countries' || row.country === normalizeCountry(country))), settings: await loadSettings(access) }
   return platformApi(access.accessToken, '/api/member-content')
+}
+
+export async function listNotifications(access: PaymentAccess): Promise<AdminNotification[]> {
+  if ('demoId' in access) {
+    const rows = await readAll<AdminNotification & { id: string }>('settings') as unknown as AdminNotification[]
+    return [] // demo: no persistent notification store
+  }
+  return platformApi(access.accessToken, '/api/notifications')
+}
+export async function markNotificationRead(access: PaymentAccess, id: string) {
+  if ('demoId' in access) return
+  return platformApi<void>(access.accessToken, `/api/notifications/${id}/read`, { method: 'POST' })
+}
+export async function listAdminNotifications(access: PaymentAccess): Promise<AdminNotification[]> {
+  if ('demoId' in access) return (await readAll<AdminNotification>('audit') as unknown as AdminNotification[]).slice(0,0)
+  return api<AdminNotification[]>(access, '/notifications')
+}
+export async function sendNotification(access: PaymentAccess, input: NotificationDraft): Promise<AdminNotification> {
+  if ('demoId' in access) {
+    const row: AdminNotification = { id: crypto.randomUUID(), title: input.title.trim(), body: input.body.trim(), audience: input.audience, country: input.audience === 'country' ? (input.country || null) : null, targetUserId: input.audience === 'user' ? (input.userId || null) : null, createdAt: new Date().toISOString(), actorId: access.demoId }
+    await mutate('audit', access.demoId, 'notifications.send', row.id, async store => { /* store marker */ void store })
+    return row
+  }
+  return api<AdminNotification>(access, '/notifications', { method: 'POST', body: JSON.stringify(input) })
 }

@@ -10,7 +10,7 @@ import { loadRequests } from '../lib/payments'
 import type { PaymentAccess, PaymentRequest } from '../domain/payments'
 import './Robots.css'
 import { useMemberBalance } from '../useMemberBalance'
-import { walletMoney } from '../domain/balances'
+import { walletCurrency, walletMoney } from '../domain/balances'
 import { WalletWelcome } from '../WalletWelcome'
 import { InvestmentSummary } from '../InvestmentSummary'
 import { DashboardExtras } from '../DashboardExtras'
@@ -58,7 +58,8 @@ export function RobotDashboard() {
   const wallet = robotWallet(ids, country)
   const readyCount = ROBOT_CATALOG.filter(robot => getRobotTerms(robot.id, country)).length
   const money = (value: number) => formatRobotMoney(value, country)
-  const amount = (value: number) => hidden ? '••••••' : `RF ${(demo ? value : 0).toLocaleString('en-US')}`
+  const currency = account.wallet?.currency || walletCurrency(country)
+  const amount = (value: number) => hidden ? '••••••' : walletMoney((demo ? value : 0) * (['RWF', 'BIF', 'UGX'].includes(currency) ? 1 : 100), currency)
   const visible = ROBOT_CATALOG.filter(robot => {
     const matchesSearch = `${robot.name} ${robot.number}`.toLowerCase().includes(search.trim().toLowerCase())
     return matchesSearch && (filter === 'all' || (filter === 'available' && !ids.includes(robot.id) && !paymentRequests.some(row => row.country === country && row.planId === robot.id && row.status !== 'rejected')) || (filter === 'active' && ids.includes(robot.id)))

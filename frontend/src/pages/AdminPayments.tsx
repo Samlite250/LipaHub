@@ -47,7 +47,7 @@ function InstructionsField({ name, value, onChange, required }: { name: string; 
 }
 
 type AdminTab = 'overview' | 'instructions' | 'proofs' | 'deposits' | 'withdrawals' | 'content' | SystemSection
-type NavId = 'overview' | 'payments' | 'deposits' | 'withdrawals' | 'support' | 'users' | 'content' | 'investments' | 'audit' | 'settings'
+type NavId = 'overview' | 'payments' | 'deposits' | 'withdrawals' | 'support' | 'notifications' | 'users' | 'content' | 'investments' | 'audit' | 'settings'
 const navigation: { id: NavId; label: string; icon: typeof LayoutDashboard; path: string; group: string; tone: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, path: '/admin', group: 'Operations', tone: 'teal' },
   { id: 'payments', label: 'Payments', icon: CreditCard, path: '/admin/payments', group: 'Operations', tone: 'blue' },
@@ -103,7 +103,7 @@ export function AdminPayments() {
   else if (location.pathname === '/admin/withdrawals') tab = 'withdrawals'
   else if (segment === 'resources' || segment === 'announcements' || segment === 'content') tab = 'content'
   else if (['users', 'settings', 'investments', 'audit', 'support'].includes(segment)) tab = segment as SystemSection
-  const isSystemTab = ['users', 'settings', 'investments', 'audit', 'support'].includes(tab)
+  const isSystemTab = ['users', 'settings', 'investments', 'audit', 'support', 'notifications'].includes(tab)
   const isPaymentsDataTab = tab === 'overview' || tab === 'instructions' || tab === 'proofs'
   const [menuOpen, setMenuOpen] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -225,7 +225,7 @@ export function AdminPayments() {
   const shortcuts: { label: string; detail: string; icon: typeof CreditCard; tone: string; target: NavId | 'instructions' | 'announcements' }[] = [
     { label: 'Payment instructions', detail: `${published} of ${countries.length} markets published`, icon: CreditCard, tone: 'blue', target: 'instructions' },
     { label: 'Withdrawal review', detail: liveAccess ? `${ops.withdrawals ?? 0} awaiting review` : 'Live access required', icon: Banknote, tone: 'amber', target: 'withdrawals' },
-    { label: 'Publish announcement', detail: 'Reach members by country', icon: Megaphone, tone: 'pink', target: 'announcements' },
+    { label: 'Send notification', detail: 'Reach selected or all members', icon: Megaphone, tone: 'pink', target: 'notifications' },
     { label: 'Audit log', detail: 'Trace every admin action', icon: ScrollText, tone: 'indigo', target: 'audit' },
   ]
   return <div className="admin-shell">
