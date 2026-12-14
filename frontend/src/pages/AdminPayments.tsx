@@ -34,15 +34,28 @@ function InstructionsField({ name, value, onChange, required }: { name: string; 
     const from = start + marker.length
     window.requestAnimationFrame(() => { field.focus(); field.setSelectionRange(from, from + (selected || 'text').length) })
   }
+  function insertBullet() {
+    const field = ref.current
+    if (!field) return
+    const start = field.selectionStart
+    const end = field.selectionEnd
+    const selected = value.slice(start, end) || 'Step'
+    const prefix = start > 0 && value[start - 1] !== '\n' ? '\n' : ''
+    const next = `${value.slice(0, start)}${prefix}- ${selected}${value.slice(end)}`
+    onChange(next)
+    const from = start + prefix.length + 2
+    window.requestAnimationFrame(() => { field.focus(); field.setSelectionRange(from, from + selected.length) })
+  }
   return <div className="instruction-field">
     <span className="instruction-field-label">Instructions for {name}</span>
     <div className="instruction-format" role="toolbar" aria-label={`Formatting for ${name}`}>
       <button type="button" aria-label="Bold" title="Bold" onClick={() => wrap('**')}><strong>B</strong></button>
       <button type="button" aria-label="Italic" title="Italic" onClick={() => wrap('*')}><em>I</em></button>
       <button type="button" aria-label="Underline" title="Underline" onClick={() => wrap('__')}><u>U</u></button>
+      <button type="button" aria-label="Bullet point" title="Bullet point" onClick={insertBullet}>-</button>
       <small>Select text, then apply a style.</small>
     </div>
-    <textarea ref={ref} aria-label={`Instructions for ${name}`} value={value} onChange={event => onChange(event.target.value)} maxLength={4000} required={required} placeholder="Enter the exact payment steps, recipient details and any reference the member must include." />
+    <textarea ref={ref} aria-label={`Instructions for ${name}`} value={value} onChange={event => onChange(event.target.value)} maxLength={4000} required={required} placeholder={"Enter the exact payment steps, e.g.\n- Send to the recipient number shown above\n- Use your full name as reference\n- Upload the payment screenshot after paying"} />
   </div>
 }
 
@@ -261,11 +274,22 @@ export function AdminPayments() {
           {(tab === 'instructions' || tab === 'proofs') && <div className="admin-payments-tabs" role="tablist" aria-label="Payment administration"><button role="tab" aria-selected={tab === 'instructions'} onClick={() => go('instructions')}>Payment instructions</button><button role="tab" aria-selected={tab === 'proofs'} onClick={() => go('proofs')}>Proof submissions{attentionPayments ? <b>{attentionPayments}</b> : null}</button></div>}
           {tab === 'instructions' && <section className="panel admin-payment-editor"><div className="admin-editor-heading"><div><h2>Country payment settings</h2><p>Publish the exact steps members should follow.</p></div><CreditCard size={23} /></div><label className="admin-country-field">Payment country<select value={country} disabled={busy} onChange={event => { setCountry(event.target.value as Country); setMessage('') }}>{countries.map(item => <option key={item}>{item}</option>)}</select></label>{config && <form onSubmit={save}>
             {config.methods.map(method => <section className="admin-method-editor" key={method.id}><div><h3>{method.name}</h3><label className="check-label"><input type="checkbox" checked={method.enabled} onChange={event => editMethod(method.id, { enabled: event.target.checked })} /><span>Publish {method.name}</span></label></div><div className="admin-method-fields">
-              <label>Recipient phone / code / wallet address<input value={method.recipient} onChange={event => editMethod(method.id, { recipient: event.target.value })} maxLength={200} /></label>
-              <label>Recipient name (if applicable)<input value={method.accountName} onChange={event => editMethod(method.id, { accountName: event.target.value })} maxLength={120} /></label>
-              {country === 'Rwanda' && <label>Activation amount (RWF) for {method.name}<input type="number" min="1" max="999999999999" step="1" value={method.amountMinor ?? ''} onChange={event => editMethod(method.id, {amountMinor: event.target.value ? Number(event.target.value) : null})} required={method.enabled} /></label>}{method.name === 'Binance TRC' && <><label>Crypto asset<input value={method.asset} onChange={event => editMethod(method.id, { asset: event.target.value })} maxLength={40} required={method.enabled} /></label><label>Payment network<input value={method.network} onChange={event => editMethod(method.id, { network: event.target.value })} maxLength={80} required={method.enabled} /></label></>}
+              <label>Recipient phone / code / wallet address<input value={method.recipient} onChange={event => editMethod(method.id, { recipient: event.target.value })} maxLength={200} placeholder={method.name === 'Binance TRC' ? 'Wallet address' : '+250...' } /></label>
+              <label>Recipient name (if applicable)<input value={method.accountName} onChange={event => editMethod(method.id, { accountName: event.target.value })} maxLength={120} placeholder="Name members should confirm" /></label>
+              {country === 'Rwanda' && <label>Activation amount (RWF) for {method.name}<input type="number" min="1" max="999999999999" step="1" value={method.amountMinor ?? ''} onChange={event => editMethod(method.id, {amountMinor: event.target.value ? Number(event.target.value) : null})} required={method.enabled} /></label>}{method.name === 'Binance TRC' && <><label>Crypto asset<input value={method.asset} onChange={event => editMethod(method.id, { asset: event.target.value })} maxLength={40} required={method.enabled} placeholder="USDT" /></label><label>Payment network<input value={method.network} onChange={event => editMethod(method.id, { network: event.target.value })} maxLength={80} required={method.enabled} placeholder="TRC20" /></label></>}
               <InstructionsField name={method.name} value={method.instructions} onChange={value => editMethod(method.id, { instructions: value })} required={method.enabled} />
-            </div></section>)}
+            </div>
+            {method.enabled && <div className="admin-method-preview"><div className="admin-method-preview-head"><strong>Member view preview</strong><small>How users will see these details</small></div>
+              <dl className="reference-summary admin-method-preview-grid">
+                {method.recipient && <div><dt>Recipient</dt><dd>{method.recipient}</dd></div>}
+                {method.accountName && <div><dt>Recipient name</dt><dd>{method.accountName}</dd></div>}
+                {method.asset && <div><dt>Asset</dt><dd>{method.asset}</dd></div>}
+                {method.network && <div><dt>Network</dt><dd>{method.network}</dd></div>}
+                {country === 'Rwanda' && Number(method.amountMinor) > 0 && <div><dt>Activation amount</dt><dd>RF {Number(method.amountMinor).toLocaleString('en-US')}</dd></div>}
+              </dl>
+              {method.instructions.trim() ? <div className="payment-instructions-copy">{renderInstructions(method.instructions)}</div> : <p className="muted">Add clear steps so members know exactly how to pay.</p>}
+            </div>}
+            </section>)}
             <div className="admin-save-bar"><p>Version {config.version}<span>{preview ? 'Published options appear in the local member workspace.' : config.intakeEnabled ? 'Proof intake enabled.' : 'Proof intake disabled on the server.'}</span></p><button className="button primary" disabled={busy || loading}>{busy ? 'Saving…' : 'Save payment instructions'}</button></div>
           </form>}</section>}
           {tab === 'proofs' && loaded && <>

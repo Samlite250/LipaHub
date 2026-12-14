@@ -86,9 +86,17 @@
 .deposit-form input:not([type=file]):focus,.deposit-form textarea:focus{outline:none;border-color:#14b8a6;box-shadow:0 0 0 3px #14b8a622}
 .deposit-form .proof-upload{margin:0}
 .deposit-form .check-label{font-size:12px;color:var(--muted)}
-.payment-instructions-copy{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);font-size:13px;line-height:1.55}
-.payment-instructions-copy p{margin:0 0 8px}
+.payment-instructions-copy{margin-top:14px;padding:14px 14px;border:1px solid #14b8a633;border-radius:10px;background:linear-gradient(180deg,#14b8a60d,var(--soft));font-size:13px;line-height:1.7;color:var(--text)}
+.payment-instructions-copy p{margin:0 0 10px}
 .payment-instructions-copy p:last-child{margin-bottom:0}
+.instruction-list{margin:0;padding-left:20px;display:grid;gap:8px}
+.instruction-list li{padding-left:2px}
+.admin-method-preview{margin-top:16px;padding:16px;border:1px solid #14b8a640;border-radius:12px;background:linear-gradient(180deg,#14b8a60a,transparent)}
+.admin-method-preview-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.admin-method-preview-head strong{font-size:13px;color:var(--text)}
+.admin-method-preview-head small{font-size:11px;color:var(--muted)}
+.admin-method-preview-grid{margin-top:0}
+.admin-method-preview .payment-instructions-copy{margin-top:12px;background:var(--surface)}
 .deposit-history{display:grid;gap:14px;margin-top:18px}
 .deposit-history .admin-table small{display:block;margin-top:2px;color:var(--muted)}
 .admin-deposits{display:grid;gap:16px}
