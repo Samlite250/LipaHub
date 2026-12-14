@@ -7,6 +7,7 @@ import { walletCurrency, walletMoney } from '../domain/balances'
 import { depositStatusLabel, type DepositInstructions, type DepositRequest, type SubmitDeposit } from '../domain/deposits'
 import { validateProofImages } from '../domain/payments'
 import { loadDepositInstructions, loadDepositRequests, submitDeposit } from '../lib/deposits'
+import { loadInstructions } from '../lib/payments'
 import { renderInstructions } from '../lib/instructions'
 import { useApp } from '../state'
 import { useMemberBalance } from '../useMemberBalance'
@@ -38,11 +39,19 @@ export function DepositPage() {
     if (!access) { setLoading(false); return }
     let active = true
     setLoading(true); setError('')
-    Promise.all([loadDepositInstructions(access, country), loadDepositRequests(access)]).then(([config, rows]) => {
+    const loadConfig = async () => {
+      try { return await loadDepositInstructions(access, country) }
+      catch {
+        const config = await loadInstructions(access, country)
+        return { ...config, depositRequestsEnabled: config.intakeEnabled }
+      }
+    }
+    loadConfig().then(config => {
       if (!active) return
-      setInstructions(config); setRequests(rows)
+      setInstructions(config)
       setMethodId(previous => config.methods.some(method => method.id === previous && method.enabled) ? previous : config.methods.find(method => method.enabled)?.id || '')
-    }).catch(err => { if (active) setError(err instanceof Error ? err.message : 'Deposit information is unavailable.') }).finally(() => { if (active) setLoading(false) })
+    }).catch(err => { if (active) setError(err instanceof Error ? err.message : 'Deposit instructions are unavailable.') }).finally(() => { if (active) setLoading(false) })
+    loadDepositRequests(access).then(rows => { if (active) setRequests(rows) }).catch(() => {})
     return () => { active = false }
   }, [access, country, revision])
   useEffect(() => {
@@ -75,9 +84,10 @@ export function DepositPage() {
     <div className="reference-intro"><span className="eyebrow">YOUR ACCOUNT</span><h2>Deposit</h2><p>Send money using a published method, then upload your receipt for manual review.</p></div>
     <div className="reference-funds"><span><Wallet size={18} />Main balance</span><strong>{account.wallet ? walletMoney(account.wallet.availableMinor, account.wallet.currency) : account.error ? 'Unavailable' : 'Loading…'}</strong><small>Credited deposits appear in your main balance after approval.</small>{account.error && <button className="text-link" onClick={account.refresh}>Retry balance</button>}</div>
     <div className="reference-tabs" aria-label="Deposit navigation"><button className={view === 'form' ? 'selected' : ''} onClick={() => setView('form')}>Make a deposit</button><button className={view === 'history' ? 'selected' : ''} onClick={() => setView('history')}>History{requests.length ? ` (${requests.length})` : ''}</button></div>
-    {loading && <p className="reference-empty" role="status">Loading deposit information…</p>}
+    {loading && <p className="reference-empty" role="status">Loading deposit information...</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {notice && <p className="form-success" role="status">{notice}</p>}
+    {!loading && !instructions && <div className="payment-unconfigured"><LockKeyhole size={24} /><h3>Deposit instructions unavailable</h3><p>The published payment instructions could not be loaded. Refresh or contact support.</p><button className="text-link" disabled={loading} onClick={() => setRevision(value => value + 1)}><RefreshCw size={14} />Refresh instructions</button></div>}
     {view === 'form' && instructions && <>
       <div className="reference-tabs" aria-label="Deposit methods">{published.length ? published.map(item => <button key={item.id} className={methodId === item.id ? 'selected' : ''} aria-pressed={methodId === item.id} disabled={busy} onClick={() => { setMethodId(item.id); setError('') }}><CreditCard size={15} />{item.name}</button>) : <button disabled>No published methods</button>}</div>
       {!intakeEnabled && <div className="reference-notice"><ShieldCheck size={19} /><p>Live deposit requests are disabled on the server. Published instructions are shown for reference only.</p></div>}
