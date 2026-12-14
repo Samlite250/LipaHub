@@ -18,6 +18,15 @@ export function Panel({ title, children, action, className = '', titleAs = 'h2' 
 }
 export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close() }, [])
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (!dialog.open) {
+      try { dialog.showModal() } catch { dialog.setAttribute('open', '') }
+    }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow; if (dialog.open) dialog.close() }
+  }, [])
   return <dialog ref={ref} className="modal" onCancel={event => { event.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }}><div className="modal-heading"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={close}><X size={20} /></button></div>{children}</dialog>
 }
