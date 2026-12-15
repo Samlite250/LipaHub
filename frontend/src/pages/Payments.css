@@ -91,6 +91,7 @@
 .payment-instructions-copy p:last-child{margin-bottom:0}
 .instruction-list{margin:0;padding-left:20px;display:grid;gap:8px}
 .instruction-list li{padding-left:2px}
+.payment-instructions-copy br{display:block;content:"";line-height:0.55;margin:0}
 .admin-method-preview{margin-top:16px;padding:16px;border:1px solid #14b8a640;border-radius:12px;background:linear-gradient(180deg,#14b8a60a,transparent)}
 .admin-method-preview-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .admin-method-preview-head strong{font-size:13px;color:var(--text)}

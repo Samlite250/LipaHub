@@ -54,9 +54,10 @@ function InstructionsField({ name, value, onChange, required }: { name: string; 
       <button type="button" aria-label="Italic" title="Italic" onClick={() => wrap('*')}><em>I</em></button>
       <button type="button" aria-label="Underline" title="Underline" onClick={() => wrap('__')}><u>U</u></button>
       <button type="button" aria-label="Bullet point" title="Bullet point" onClick={insertBullet}>-</button>
-      <small>Select text, then apply a style.</small>
+      <button type="button" aria-label="Line break" title="Line break" onClick={() => wrap('<br>')}>&#x21B5;</button>
+      <small>Use line breaks or bullets so members see clear steps.</small>
     </div>
-    <textarea ref={ref} aria-label={`Instructions for ${name}`} value={value} onChange={event => onChange(event.target.value)} maxLength={4000} required={required} placeholder={"Enter the exact payment steps, e.g.\n- Send to the recipient number shown above\n- Use your full name as reference\n- Upload the payment screenshot after paying"} />
+    <textarea ref={ref} aria-label={`Instructions for ${name}`} value={value} onChange={event => onChange(event.target.value)} maxLength={4000} required={required} placeholder={"Enter the exact payment steps, e.g.\n- Send to the recipient number shown above\n- Use your full name as reference\n- Upload the payment screenshot after paying\n\nTip: use the line-break button for <br> between steps."} />
   </div>
 }
 
